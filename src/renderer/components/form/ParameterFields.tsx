@@ -10,6 +10,7 @@ import {
 import type { NewParameterPrefill } from '../../state/ui';
 import { DESCRIPTION_PLACEHOLDER, KMS_KEY_LABEL } from '../../utils/labels';
 import { MAX_VALUE_LENGTH } from '../../utils/parameterValue';
+import { INITIAL_FOCUS } from '../common/ScrollModal';
 import KmsKeySelect from './KmsKeySelect';
 import type { FormValues } from './useCreateSubmit';
 import styles from './ParameterForm.module.css';
@@ -89,6 +90,7 @@ const ParameterFields = ({
         showCount
         maxLength={MAX_VALUE_LENGTH}
         autoFocus={focusValue}
+        {...(focusValue && INITIAL_FOCUS)}
       />
     </Form.Item>
   </>

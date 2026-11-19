@@ -27,6 +27,11 @@ const onKeyDown = (event: KeyboardEvent) => {
   registration.handler.current(event);
 };
 
+// In the capture phase, so it runs before antd's own Esc listener on the
+// window whichever was added first. Otherwise antd closes a menu, which
+// unregisters it, and the same Esc goes on to close the pane under it.
+const CAPTURE = true;
+
 const useEscape = (handler: Handler, enabled = true) => {
   const pageVisible = usePageVisible();
   const handlerRef = useRef(handler);
@@ -39,12 +44,14 @@ const useEscape = (handler: Handler, enabled = true) => {
   useEffect(() => {
     if (!enabled) return undefined;
     const registration = { handler: handlerRef, visible: visibleRef };
-    if (!registrations.length) window.addEventListener('keydown', onKeyDown);
+    if (!registrations.length) {
+      window.addEventListener('keydown', onKeyDown, CAPTURE);
+    }
     registrations.push(registration);
     return () => {
       registrations.splice(registrations.indexOf(registration), 1);
       if (!registrations.length) {
-        window.removeEventListener('keydown', onKeyDown);
+        window.removeEventListener('keydown', onKeyDown, CAPTURE);
       }
     };
   }, [enabled]);

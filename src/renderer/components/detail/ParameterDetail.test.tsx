@@ -19,6 +19,7 @@ import { createTestState, makeParameter } from '../../test/testState';
 import DeleteModal from '../delete/DeleteModal';
 import CopyModal from '../copy/CopyModal';
 import DetailHost from './DetailHost';
+import NewParameterModal from '../form/NewParameterModal';
 
 vi.mock('../../services', () => import('../../test/mockServices'));
 
@@ -36,6 +37,7 @@ const setup = () => {
     <>
       <DetailHost narrow={false} />
       <DeleteModal />
+      <NewParameterModal />
     </>,
     { queryClient }
   );
@@ -77,24 +79,24 @@ describe('ParameterDetail', () => {
       overwrite: true
     });
     expect(await screen.findByText('Password · version 4')).toBeInTheDocument();
-    expect(
-      screen.queryByRole('button', { name: 'Save' })
-    ).not.toBeInTheDocument();
+    // The dialog is closed, so Esc closes the pane.
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useUiStore.getState().selectedName).toBe(null);
   });
 
-  it('leaves edit mode on Esc before closing the pane', async () => {
+  it('closes the edit dialog on Esc before closing the pane', async () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole('button', { name: /Edit/ }));
+    expect(await screen.findByRole('dialog')).toHaveTextContent(
+      'Edit parameter'
+    );
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(
-      screen.queryByRole('button', { name: 'Save' })
-    ).not.toBeInTheDocument();
-    expect(useUiStore.getState().paneMode).toBe('detail');
+    expect(useUiStore.getState().selectedName).toBe(secret.Name);
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(useUiStore.getState().paneMode).toBe(null);
+    expect(useUiStore.getState().selectedName).toBe(null);
   });
 
   it('deletes after confirmation and closes the pane', async () => {
@@ -115,7 +117,7 @@ describe('ParameterDetail', () => {
       within(dialog).getByRole('button', { name: 'Delete 1 parameter' })
     );
 
-    await waitFor(() => expect(useUiStore.getState().paneMode).toBe(null));
+    await waitFor(() => expect(useUiStore.getState().selectedName).toBe(null));
     expect(api.parametersService.delete).toHaveBeenCalledWith([
       '/dev/app/Password'
     ]);
@@ -130,7 +132,7 @@ describe('ParameterDetail', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useUiStore.getState().pendingDelete).toBe(null);
-    expect(useUiStore.getState().paneMode).toBe('detail');
+    expect(useUiStore.getState().selectedName).toBe(secret.Name);
     expect(api.parametersService.delete).not.toHaveBeenCalled();
   });
 
@@ -141,7 +143,7 @@ describe('ParameterDetail', () => {
     await user.click(
       await screen.findByRole('menuitem', { name: /Duplicate/ })
     );
-    expect(useUiStore.getState().newPrefill).toEqual({
+    expect(useUiStore.getState().newRequest?.prefill).toEqual({
       source: '/dev/app/Password',
       description: 'Login',
       type: 'SecureString',
@@ -158,11 +160,11 @@ describe('ParameterDetail', () => {
     await screen.findByRole('menuitem', { name: /Duplicate/ });
 
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(useUiStore.getState().paneMode).toBe('detail');
+    expect(useUiStore.getState().selectedName).toBe(secret.Name);
 
     // The menu is closed, so the next Esc closes the pane.
     fireEvent.keyDown(window, { key: 'Escape' });
-    expect(useUiStore.getState().paneMode).toBe(null);
+    expect(useUiStore.getState().selectedName).toBe(null);
   });
 
   it("doesn't offer copying a parameter under Other paths", async () => {
@@ -382,7 +384,13 @@ describe('ParameterDetail with the structure', () => {
       settings: { structure }
     });
     uiActions.selectParameter(secret.Name);
-    renderWithProviders(<DetailHost narrow={false} />, { queryClient });
+    renderWithProviders(
+      <>
+        <DetailHost narrow={false} />
+        <NewParameterModal />
+      </>,
+      { queryClient }
+    );
     await user.click(
       within(environmentsRow()).getByRole('button', {
         name: /staging · missing/
@@ -392,7 +400,7 @@ describe('ParameterDetail with the structure', () => {
       await screen.findByRole('menuitem', { name: /Enter a new value/ })
     );
 
-    expect(useUiStore.getState().newPrefill).toEqual({
+    expect(useUiStore.getState().newRequest?.prefill).toEqual({
       target: { service: 'compass', env: 'staging', key: 'Secret' },
       type: 'SecureString',
       description: 'Login',

@@ -6,9 +6,9 @@ import { getSettings, saveSettings } from './settings';
 import { uiActions } from './ui';
 
 // Parameters and KMS keys are loaded per profile and region, so a change
-// there loads them again by itself. The open pane and the folder don't carry
-// over (the view and service do), nor do revealed values, and a new delimiter makes the expanded
-// folders meaningless. Turning grouping off goes back to the table. A removed
+// there loads them again by itself. The open pane, a new-parameter draft and
+// the folder don't carry over (the view and service do), nor do revealed
+// values, and a new delimiter makes the expanded folders meaningless. Turning grouping off goes back to the table. A removed
 // service or environment needs nothing here: the location is validated
 // whenever it is read.
 export const saveSettingsAndApply = async (values: Partial<Settings>) => {
@@ -24,6 +24,7 @@ export const saveSettingsAndApply = async (values: Partial<Settings>) => {
   if (sourceChanged) uiActions.clearRevealed();
   if (sourceChanged || delimiterChanged) {
     uiActions.closePane();
+    uiActions.closeNewParameter();
     uiActions.resetLocation();
   }
 };

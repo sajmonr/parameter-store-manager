@@ -16,11 +16,12 @@ import ParameterBrowser from '../parameters/ParameterBrowser';
 import DetailHost from '../detail/DetailHost';
 import DeleteModal from '../delete/DeleteModal';
 import CopyModal from '../copy/CopyModal';
+import NewParameterModal from '../form/NewParameterModal';
 import styles from './ParametersPage.module.css';
 
 // The header; the sidebar, resized by dragging its edge (double-click
-// resets it); the table and the detail pane; the delete confirmation and
-// the copy dialog.
+// resets it); the table and the detail pane; the delete confirmation, the
+// copy dialog and the new-parameter dialog.
 const ParametersPage = () => {
   const narrow = useMediaQuery(NARROW_QUERY);
   const siderMax = siderMaxWidth(useWindowWidth(), narrow);
@@ -65,6 +66,7 @@ const ParametersPage = () => {
       </Splitter>
       <DeleteModal />
       <CopyModal />
+      <NewParameterModal />
     </Layout>
   );
 };

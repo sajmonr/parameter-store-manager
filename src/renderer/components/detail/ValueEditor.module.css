@@ -5,7 +5,3 @@
   font-size: var(--ant-font-size-sm);
   line-height: 1.6;
 }
-
-.hint {
-  flex: 1;
-}

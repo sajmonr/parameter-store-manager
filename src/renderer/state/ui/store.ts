@@ -16,8 +16,7 @@ export const initialUiState: UiState = {
   revealed: new Set(),
   pendingDelete: null,
   copyRequest: null,
-  paneMode: null,
-  newPrefill: null,
+  newRequest: null,
   settingsSection: 'aws'
 };
 

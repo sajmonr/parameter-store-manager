@@ -21,6 +21,7 @@ import { openSettings, showPage, showSettingsSection } from './pages';
 import {
   clearChecked,
   clearRevealed,
+  closeNewParameter,
   closePane,
   openNewParameter,
   selectParameter,
@@ -44,6 +45,7 @@ export const uiActions = {
   collapseAll,
   selectParameter,
   openNewParameter,
+  closeNewParameter,
   closePane,
   setChecked,
   clearChecked,

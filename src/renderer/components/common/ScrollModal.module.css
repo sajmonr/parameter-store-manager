@@ -1,0 +1,21 @@
+.header {
+  min-width: 0;
+}
+
+/* Normal weight inside the bold modal title. */
+.subtitle {
+  display: block;
+  margin-top: 2px;
+  font-weight: normal;
+  word-break: break-all;
+}
+
+/* A hint on the left of the buttons. */
+.footer {
+  text-align: start;
+}
+
+.hint {
+  flex: 1;
+  min-width: 0;
+}

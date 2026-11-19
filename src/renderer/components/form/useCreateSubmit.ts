@@ -36,6 +36,7 @@ const useCreateSubmit = () => {
     } else {
       notifySuccess('Parameter created', { description: first });
     }
+    uiActions.closeNewParameter();
     uiActions.showCreatedParameter(first!);
   };
 

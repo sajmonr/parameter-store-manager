@@ -42,8 +42,6 @@ export const SETTINGS_NAV_WIDTH = 232;
 export const SETTINGS_MAX_WIDTH = 680;
 export const SETTINGS_WIDE_MAX_WIDTH = 880;
 
-// The copy dialog sits this far from the top; a long list scrolls inside
-// it.
 // Option cards wrap to the next row below this width.
 export const OPTION_CARD_MIN_WIDTH = 220;
 
@@ -56,8 +54,12 @@ export const SETTINGS_COLUMN_WIDTH = {
   remove: 56
 };
 
+// A dialog sits this far from the top; when it's taller than the window,
+// its body scrolls (see ScrollModal).
+export const MODAL_TOP = 80;
 export const COPY_MODAL_WIDTH = 640;
-export const COPY_MODAL_TOP = 80;
+// The new-parameter and edit dialogs.
+export const FORM_MODAL_WIDTH = 520;
 export const SET_MISSING_MENU_WIDTH = 300;
 
 // Below this width the detail pane becomes a drawer.
