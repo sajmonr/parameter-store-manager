@@ -7,6 +7,7 @@ import {
   PARAMETER_TYPE,
   isSecureType
 } from '../../../shared/parameterTypes';
+import type { EditableParameterType } from '../../../shared/parameterTypes';
 import type { NewParameterPrefill } from '../../state/ui';
 import { DESCRIPTION_PLACEHOLDER, KMS_KEY_LABEL } from '../../utils/labels';
 import { MAX_VALUE_LENGTH } from '../../utils/parameterValue';
@@ -15,13 +16,22 @@ import KmsKeySelect from './KmsKeySelect';
 import type { FormValues } from './useCreateSubmit';
 import styles from './ParameterForm.module.css';
 
-const typeOptions = [
+// The types a parameter can be saved as.
+export const editableTypeOptions: {
+  value: EditableParameterType;
+  label: string;
+  icon?: ReactNode;
+}[] = [
   { value: PARAMETER_TYPE.String, label: PARAMETER_TYPE.String },
   {
     value: PARAMETER_TYPE.SecureString,
     label: PARAMETER_TYPE.SecureString,
     icon: <LockOutlined />
-  },
+  }
+];
+
+const typeOptions = [
+  ...editableTypeOptions,
   {
     value: PARAMETER_TYPE.StringList,
     label: (

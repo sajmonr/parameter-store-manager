@@ -41,6 +41,42 @@ export const usePutParameter = () => {
   });
 };
 
+// What a recreate did. When the create fails, the parameter is gone: the
+// caller has to show the value, so it isn't lost.
+export type RecreateResult =
+  | { status: 'recreated'; version?: number }
+  | { status: 'deleted'; error: ApiError };
+
+// Deletes a parameter and creates it again from `request`, which starts its
+// history over at version 1. A failed delete throws and changes nothing. The
+// create is tried again while SSM throttles.
+export const useRecreateParameter = () => {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: async (
+      request: PutParameterRequest
+    ): Promise<RecreateResult> => {
+      const key = currentKey();
+      const { name } = request;
+      // A name SSM reports as invalid is already gone, so it is created too.
+      await parametersService.delete([name]);
+      try {
+        const { version } = await retryWithBackoff(() =>
+          putParameter(client, { ...request, overwrite: false })
+        );
+        return { status: 'recreated', version };
+      } catch (error) {
+        recordChange(key, name, 'deleted');
+        client.setQueryData<ParameterList>(
+          key,
+          list => list && without(list, [name])
+        );
+        return { status: 'deleted', error: error as ApiError };
+      }
+    }
+  });
+};
+
 export interface CreateResult {
   created: string[];
   // Each name that wasn't created, with why.

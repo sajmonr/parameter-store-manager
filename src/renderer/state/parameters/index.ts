@@ -6,9 +6,15 @@ export {
   useCopyValue,
   useCreateParameters,
   useDeleteParameters,
-  usePutParameter
+  usePutParameter,
+  useRecreateParameter
 } from './mutations';
-export type { CopyResult, CreateResult, DeleteResult } from './mutations';
+export type {
+  CopyResult,
+  CreateResult,
+  DeleteResult,
+  RecreateResult
+} from './mutations';
 export type {
   FetchError,
   LoadState,
