@@ -5,11 +5,26 @@ import { createNodeResolver, importX } from 'eslint-plugin-import-x';
 import react from 'eslint-plugin-react';
 import reactHooks from 'eslint-plugin-react-hooks';
 import prettier from 'eslint-config-prettier';
+import eslintComments from '@eslint-community/eslint-plugin-eslint-comments';
+
+// Inline `style` and antd `styles` props, where the renderer's styling rules
+// apply (see Code conventions in AGENTS.md).
+const STYLE_PROP = 'JSXAttribute[name.name=/^styles?$/]';
+const TOKEN_PROPERTY =
+  'Property[key.name=/^(margin|padding|gap|rowGap|columnGap|fontSize|borderRadius)/]';
+const TOKEN_MESSAGE =
+  'Use an antd token (theme.useToken(), var(--ant-*)) or a component prop for spacing, font sizes and radii.';
 
 export default tseslint.config(
   { ignores: ['out/**', 'release/**', 'node_modules/**', '.dev-data/**'] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  // Every lint exception says why.
+  {
+    linterOptions: { reportUnusedDisableDirectives: 'error' },
+    plugins: { '@eslint-community/eslint-comments': eslintComments },
+    rules: { '@eslint-community/eslint-comments/require-description': 'error' }
+  },
   {
     files: ['**/*.{js,jsx,mjs,ts,tsx}'],
     languageOptions: {
@@ -44,6 +59,53 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       // TypeScript checks props.
       'react/prop-types': 'off'
+    }
+  },
+  // antd is the single source of styling and layout (see Code conventions in
+  // AGENTS.md).
+  {
+    files: ['src/renderer/**/*.{ts,tsx}'],
+    ignores: ['**/*.test.{ts,tsx}'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector:
+            'Literal[value=/^#([0-9a-fA-F]{3,4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/]',
+          message: 'Use an antd colour token instead of a hex colour.'
+        },
+        {
+          selector: 'Literal[value=/(rgb|hsl)a?\\(/]',
+          message: 'Use an antd colour token instead of rgb() or hsl().'
+        },
+        {
+          selector:
+            'TemplateElement[value.raw=/(^|[^-\\w])#[0-9a-fA-F]{3,8}\\b|(rgb|hsl)a?\\(/]',
+          message: 'Use an antd colour token instead of a colour literal.'
+        },
+        {
+          selector: `${STYLE_PROP} ${TOKEN_PROPERTY} > Literal.value[raw=/^[0-9.]*[1-9][0-9.]*$/]`,
+          message: TOKEN_MESSAGE
+        },
+        {
+          selector: `${STYLE_PROP} ${TOKEN_PROPERTY} > Literal.value[value=/[0-9]px/]`,
+          message: TOKEN_MESSAGE
+        },
+        {
+          selector: `${STYLE_PROP} ${TOKEN_PROPERTY} > TemplateLiteral.value TemplateElement[value.raw=/px/]`,
+          message: TOKEN_MESSAGE
+        },
+        {
+          selector: `${STYLE_PROP} Property[key.name='display'] > Literal.value[value=/^(inline-)?(flex|grid)$/]`,
+          message:
+            'Lay out with antd components (Flex, Space, Splitter, Layout) instead of display: flex or grid.'
+        },
+        {
+          selector: `${STYLE_PROP} Property[key.name=/^margin/] > Literal.value[value=/\\bauto\\b/]`,
+          message:
+            'Align with props (Flex justify/align) instead of margin: auto.'
+        }
+      ]
     }
   },
   // Contracts in src/main are bundled into the renderer too, so the renderer
