@@ -5,6 +5,7 @@
 /* Normal weight inside the bold modal title. */
 .sourceName {
   display: block;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an optical nudge, smaller than any margin token */
   margin-top: 2px;
   font-weight: normal;
   word-break: break-all;
@@ -80,6 +81,7 @@
 
 /* Lines up with the name, after the checkbox and the dot. */
 .details {
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- lines up with the name, not a spacing step */
   padding-inline-start: 40px;
   font-size: var(--ant-font-size-sm);
 }
@@ -141,7 +143,7 @@
 }
 
 .sourceOption {
-  /* Flex has no inline mode. */
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Flex has no inline mode */
   display: inline-flex;
 }
 

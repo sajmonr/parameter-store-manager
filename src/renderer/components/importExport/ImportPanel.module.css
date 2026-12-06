@@ -8,7 +8,7 @@
 }
 
 .dropIcon.dropIcon {
-  /* An icon, larger than any text size token. */
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an icon, larger than any text size token */
   font-size: 32px;
   color: var(--ant-color-primary);
 }

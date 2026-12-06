@@ -26,6 +26,7 @@
 /* Layout.Content can't be a Flex. min-width: 0 lets it shrink next to the
    pane. */
 .main {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Layout.Content can't be a Flex */
   display: flex;
   flex-direction: column;
   min-width: 0;

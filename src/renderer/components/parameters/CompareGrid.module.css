@@ -20,6 +20,7 @@
 
 /* A grid, so the columns line up from row to row; Flex can't. */
 .row {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- columns line up from row to row */
   display: grid;
   grid-template-columns: var(--compare-columns);
   border-bottom: 1px solid var(--ant-color-border-secondary);
@@ -126,7 +127,7 @@
 /* A button: its menu sets the value in that environment. */
 .notSet {
   composes: chip;
-  /* A button, which Flex can't render with a button's props. */
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- a button, which Flex can't render with a button's props */
   display: inline-flex;
   align-items: center;
   gap: var(--ant-margin-xxs);
@@ -167,7 +168,7 @@
 
 /* Stays in view while the row scrolls sideways. */
 .folderLabel {
-  /* Flex has no inline mode. */
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Flex has no inline mode */
   display: inline-flex;
   position: sticky;
   left: var(--ant-padding);
@@ -189,7 +190,7 @@
 }
 
 .emptyIcon {
-  /* An icon, larger than any text size token. */
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an icon, larger than any text size token */
   font-size: 32px;
   color: var(--ant-color-text-tertiary);
 }

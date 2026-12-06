@@ -12,6 +12,7 @@
 
 .stat.stat {
   margin: 0;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- a pill; antd has no fully round radius token */
   border-radius: 999px;
 }
 
@@ -21,6 +22,7 @@
   font: inherit;
   background: none;
   border: none;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- a pill; antd has no fully round radius token */
   border-radius: 999px;
   cursor: pointer;
   transition: opacity 0.2s;
@@ -69,11 +71,12 @@
 /* What a new or changed row writes, under its name. A grid, so the labels
    form one column across the fields; Flex can't align across rows. */
 .details {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- labels align across rows */
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   column-gap: var(--ant-margin-xs);
   align-items: center;
-  /* Lines up with the name, after the status column. */
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- lines up with the name, after the status column */
   padding-inline-start: 92px;
   padding-bottom: var(--ant-padding-xxs);
   font-size: var(--ant-font-size-sm);
