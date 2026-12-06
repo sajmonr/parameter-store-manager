@@ -33,7 +33,7 @@ const fakeStore = () => {
 const metadata = { $metadata: {} };
 
 // By the SDK's command name. Inputs are the commands' own inputs.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- each handler takes its own command's input type
 const handlers: Record<string, (input: any) => unknown> = {
   DescribeParametersCommand: input => fakeStore().describe(input),
   GetParametersCommand: input => fakeStore().get(input),

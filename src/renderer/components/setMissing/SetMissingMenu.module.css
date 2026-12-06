@@ -4,7 +4,7 @@
 }
 
 .env {
-  /* Flex has no inline mode. */
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- Flex has no inline mode */
   display: inline-flex;
 }
 
@@ -14,6 +14,7 @@
 }
 
 .action {
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an optical nudge, smaller than any padding token */
   padding: 2px 0;
   white-space: normal;
 }

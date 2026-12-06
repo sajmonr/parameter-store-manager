@@ -7,6 +7,7 @@
 
 /* Icon and title share one row; the count sits at the right edge. */
 .container :global(.ant-tree-node-content-wrapper) {
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- antd's tree node, which can't be a Flex */
   display: flex;
   align-items: center;
   min-width: 0;

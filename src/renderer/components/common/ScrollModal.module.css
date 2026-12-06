@@ -5,6 +5,7 @@
 /* Normal weight inside the bold modal title. */
 .subtitle {
   display: block;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an optical nudge, smaller than any margin token */
   margin-top: 2px;
   font-weight: normal;
   word-break: break-all;

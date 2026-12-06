@@ -59,5 +59,6 @@
 /* Clears the character count on the right of the value. */
 .valueNote {
   display: block;
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- clears the character count, not a spacing step */
   padding-right: 88px;
 }

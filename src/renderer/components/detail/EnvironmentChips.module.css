@@ -1,5 +1,5 @@
 .chips > * {
-  /* The tags are antd's, so they can't be Flex. */
+  /* stylelint-disable-next-line declaration-property-value-disallowed-list -- the tags are antd's, so they can't be Flex */
   display: inline-flex;
   align-items: center;
   gap: var(--ant-margin-xs);

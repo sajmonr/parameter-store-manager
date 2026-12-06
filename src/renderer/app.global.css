@@ -5,6 +5,7 @@
   color-scheme: light dark;
 }
 
+/* stylelint-disable color-no-hex -- WINDOW_BACKGROUND, before antd's styles load (see above) */
 body {
   position: relative;
   height: 100vh;
@@ -17,3 +18,4 @@ body {
     background: #000000;
   }
 }
+/* stylelint-enable color-no-hex */

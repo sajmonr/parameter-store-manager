@@ -55,6 +55,8 @@ const ScrollModal = ({
       }}
       styles={{
         container: {
+          // The body scrolls between a fixed header and footer.
+          // eslint-disable-next-line no-restricted-syntax -- Modal's container can't be an antd Flex
           display: 'flex',
           flexDirection: 'column',
           maxHeight: `calc(100vh - ${MODAL_TOP}px - var(--ant-margin-xl))`

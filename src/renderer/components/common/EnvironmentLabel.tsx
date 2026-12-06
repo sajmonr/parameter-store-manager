@@ -31,6 +31,7 @@ const EnvironmentLabel = ({
     align="center"
     gap="small"
     className={className}
+    // eslint-disable-next-line no-restricted-syntax -- Flex has no inline mode
     style={{ display: 'inline-flex', minWidth: 0, maxWidth: '100%' }}
   >
     {color && <EnvironmentDot color={color} />}

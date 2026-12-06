@@ -78,6 +78,7 @@
 
 /* A cut-off edge fades out. A mask uses only the alpha of its colours, so
    #000 means opaque here, not black. */
+/* stylelint-disable color-no-hex -- a mask's colour is only its alpha */
 .fadeStart {
   mask-image: linear-gradient(to right, transparent, #000 24px);
 }
@@ -95,6 +96,7 @@
     transparent
   );
 }
+/* stylelint-enable color-no-hex */
 
 .tabs > * {
   flex: none;

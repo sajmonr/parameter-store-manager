@@ -79,7 +79,7 @@ const DetailActions = ({ parameter, onEdit }: DetailActionsProps) => {
   };
 
   return (
-    <Flex gap="small">
+    <Flex gap="small" justify="space-between">
       <Space.Compact>
         <Tooltip title={editable ? undefined : unsupported}>
           <Button icon={<EditOutlined />} onClick={onEdit} disabled={disabled}>
@@ -103,21 +103,19 @@ const DetailActions = ({ parameter, onEdit }: DetailActionsProps) => {
           </Tooltip>
         </Dropdown>
       </Space.Compact>
-      <div style={{ marginLeft: 'auto' }}>
-        <Button
-          danger
-          icon={<DeleteOutlined />}
-          onClick={() =>
-            uiActions.requestDelete({
-              kind: 'parameter',
-              label: parameter.Name,
-              names: [parameter.Name]
-            })
-          }
-        >
-          Delete
-        </Button>
-      </div>
+      <Button
+        danger
+        icon={<DeleteOutlined />}
+        onClick={() =>
+          uiActions.requestDelete({
+            kind: 'parameter',
+            label: parameter.Name,
+            names: [parameter.Name]
+          })
+        }
+      >
+        Delete
+      </Button>
     </Flex>
   );
 };

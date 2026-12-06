@@ -26,6 +26,7 @@
 }
 
 .scope {
+  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an optical nudge, smaller than any margin token */
   margin-inline-end: 2px;
   max-width: 220px;
   overflow: hidden;

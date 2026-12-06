@@ -21,7 +21,7 @@ const ValueCell = ({ parameter, revealed, onToggleReveal }: ValueCellProps) => {
         revealed={revealed}
         size="small"
         ellipsis
-        style={{ minWidth: 0, marginRight: 4 }}
+        style={{ minWidth: 0, marginRight: 'var(--ant-margin-xxs)' }}
       />
       {secure && <RevealButton revealed={revealed} onToggle={onToggleReveal} />}
       <CopyButton text={parameter.Value} />
