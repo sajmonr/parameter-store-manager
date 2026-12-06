@@ -17,8 +17,11 @@ if (result.status !== 0 || !result.stdout) {
 
 const { issues, skippedFiles } = JSON.parse(result.stdout);
 
-for (const file of skippedFiles) {
-  console.warn(`antd lint skipped ${relative(process.cwd(), file)}`);
+// A file antd couldn't read or parse wasn't checked, so it fails too.
+for (const { file, reason, message } of skippedFiles) {
+  console.error(
+    `${relative(process.cwd(), file)} [skipped: ${reason}] ${message}`
+  );
 }
 for (const { file, line, rule, message } of issues) {
   console.error(
@@ -26,8 +29,10 @@ for (const { file, line, rule, message } of issues) {
   );
 }
 
-if (issues.length > 0) {
-  console.error(`\n${issues.length} antd lint issue(s).`);
+if (issues.length > 0 || skippedFiles.length > 0) {
+  console.error(
+    `\n${issues.length} antd lint issue(s), ${skippedFiles.length} skipped file(s).`
+  );
   process.exit(1);
 }
 console.log('antd lint: no issues.');

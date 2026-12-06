@@ -11,7 +11,7 @@ import eslintComments from '@eslint-community/eslint-plugin-eslint-comments';
 // apply (see Code conventions in AGENTS.md).
 const STYLE_PROP = 'JSXAttribute[name.name=/^styles?$/]';
 const TOKEN_PROPERTY =
-  'Property[key.name=/^(margin|padding|gap|rowGap|columnGap|fontSize|borderRadius)/]';
+  'Property[key.name=/^(margin|padding|gap|rowGap|columnGap|fontSize|border\\w*Radius)/]';
 const TOKEN_MESSAGE =
   'Use an antd token (theme.useToken(), var(--ant-*)) or a component prop for spacing, font sizes and radii.';
 
@@ -89,7 +89,18 @@ export default tseslint.config(
           message: 'Use an antd colour token instead of a colour literal.'
         },
         {
-          selector: `${STYLE_PROP} ${TOKEN_PROPERTY} > Literal.value[raw=/^[0-9.]*[1-9][0-9.]*$/]`,
+          // A hex colour inside a longer value, such as a border. Only in
+          // style props, where '#' followed by digits isn't ordinary text.
+          selector: `${STYLE_PROP} Literal[value=/[\\s(,]#[0-9a-fA-F]{3,8}\\b/]`,
+          message: 'Use an antd colour token instead of a hex colour.'
+        },
+        {
+          // Any number but 0, written as digits (not a string).
+          selector: `${STYLE_PROP} ${TOKEN_PROPERTY} > Literal.value[raw=/^[0-9.]/][value!=0]`,
+          message: TOKEN_MESSAGE
+        },
+        {
+          selector: `${STYLE_PROP} ${TOKEN_PROPERTY} > UnaryExpression.value[operator='-'] > Literal[value!=0]`,
           message: TOKEN_MESSAGE
         },
         {
