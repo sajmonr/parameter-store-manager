@@ -1,0 +1,34 @@
+/* A well, like the value's in the pane. */
+.panel {
+  padding: var(--ant-padding-sm);
+  border: 1px solid var(--ant-color-border-secondary);
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-bg-layout);
+}
+
+/* Each choice is a card around an antd radio; Radio has no card variant. */
+.option {
+  margin: 0;
+  padding: var(--ant-padding-xs) var(--ant-padding-sm);
+  border: 1px solid var(--ant-color-border);
+  border-radius: var(--ant-border-radius-lg);
+  background: var(--ant-color-bg-container);
+  transition:
+    border-color 0.2s,
+    background 0.2s;
+}
+
+.option:hover {
+  border-color: var(--ant-color-primary-hover);
+}
+
+.option:global(.ant-radio-wrapper-checked) {
+  border-color: var(--ant-color-primary);
+  background: var(--ant-color-primary-bg);
+}
+
+/* Lines the radio up with the option's name, not the middle of the card. */
+.option :global(.ant-radio) {
+  align-self: flex-start;
+  margin-top: var(--ant-margin-xxs);
+}

@@ -245,9 +245,17 @@ describe('pages', () => {
     const name = await screen.findByLabelText('Path');
     await user.clear(name);
     await user.type(name, '/Draft');
-    await user.click(railButton('Import & export'));
+    // The dialog covers the rail; the Settings shortcut still works. The
+    // dialog hides with its page, and Esc on another page leaves it alone.
+    fireEvent.keyDown(window, { key: ',', metaKey: true });
+    expect(page()).toBe('settings');
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(useUiStore.getState().newRequest).not.toBe(null);
+
     await user.click(railButton('Parameters'));
-    expect(screen.getByLabelText('Path')).toHaveValue('/Draft');
+    expect(
+      within(await screen.findByRole('dialog')).getByLabelText('Path')
+    ).toHaveValue('/Draft');
   });
 
   it('keeps the drawer inside the Parameters page in a narrow window', async () => {
@@ -262,20 +270,20 @@ describe('pages', () => {
       renderApp();
       await screen.findByText('Password');
 
-      await user.click(screen.getByRole('button', { name: /New parameter/ }));
-      const name = await screen.findByLabelText('Path');
-      await user.clear(name);
-      await user.type(name, '/Draft');
+      await user.click(within(table()).getByText('Host'));
+      const close = await screen.findByRole('button', { name: 'Close' });
       // It renders inside the pages, so its mask doesn't cover the rail.
-      const drawer = name.closest('.ant-drawer')!;
+      const drawer = close.closest('.ant-drawer')!;
       expect(drawer.closest('main')).not.toBeNull();
       expect(rail().contains(drawer)).toBe(false);
 
       await user.click(railButton('Import & export'));
       fireEvent.keyDown(window, { key: 'Escape' });
-      expect(useUiStore.getState().paneMode).toBe('new');
+      expect(useUiStore.getState().selectedName).toBe('/dev/app/db/Host');
       await user.click(railButton('Parameters'));
-      expect(await screen.findByLabelText('Path')).toHaveValue('/Draft');
+      expect(
+        await screen.findByRole('button', { name: 'Close' })
+      ).toBeInTheDocument();
     } finally {
       window.matchMedia = matchMedia;
     }

@@ -1,19 +1,25 @@
-// The detail pane, the checked rows, compare mode and revealed values.
+// The detail pane, the new-parameter dialog, the checked rows, compare mode and revealed values.
 import type { CompareFilter } from '../../utils/compare';
 import { toggleIn } from '../../utils/sets';
 import { get, initialUiState, set } from './store';
 import type { NewParameterPrefill } from './types';
 
-export const selectParameter = (selectedName: string) =>
-  set({ selectedName, paneMode: 'detail', newPrefill: null });
+export const selectParameter = (selectedName: string) => set({ selectedName });
 
-// `prefill` when duplicating, or null for a blank form.
+let newRequests = 0;
+
+// Opens the new-parameter dialog over whatever the pane shows. `prefill`
+// when duplicating or setting a missing value, or null for a blank form.
 export const openNewParameter = (
-  newPrefill: NewParameterPrefill | null = null
-) => set({ paneMode: 'new', newPrefill });
+  prefill: NewParameterPrefill | null = null
+) => {
+  newRequests += 1;
+  set({ newRequest: { id: newRequests, prefill } });
+};
 
-export const closePane = () =>
-  set({ selectedName: null, paneMode: null, newPrefill: null });
+export const closeNewParameter = () => set({ newRequest: null });
+
+export const closePane = () => set({ selectedName: null });
 
 export const setChecked = (context: string, names: Iterable<string>) =>
   set({ checked: { context, names: new Set(names) } });

@@ -3,11 +3,11 @@ import { Flex, Modal, Typography } from 'antd';
 import { uiActions, useUiStore } from '../../state/ui';
 import type { CopyRequest } from '../../state/ui';
 import { useCopyTargets } from '../../state/views';
-import { COPY_MODAL_TOP, COPY_MODAL_WIDTH } from '../../utils/layout';
+import { COPY_MODAL_WIDTH } from '../../utils/layout';
 import useEscape from '../../hooks/useEscape';
 import useRetainWhileClosing from '../../hooks/useRetainWhileClosing';
-import Mono from '../common/Mono';
 import PartialFailureAlert from '../common/PartialFailureAlert';
+import ScrollModal from '../common/ScrollModal';
 import CopyFooter from './CopyFooter';
 import CopyToolbar from './CopyToolbar';
 import SourceRow from './SourceRow';
@@ -44,36 +44,14 @@ const CopyForm = ({
   useEscape(close, open);
 
   return (
-    <Modal
+    <ScrollModal
       open={open}
       afterClose={afterClose}
       width={COPY_MODAL_WIDTH}
-      style={{
-        top: COPY_MODAL_TOP,
-        maxWidth: 'calc(100% - var(--ant-margin) * 2)'
-      }}
-      styles={{
-        container: {
-          // The body scrolls between a fixed header and footer.
-          // eslint-disable-next-line no-restricted-syntax -- Modal's container can't be an antd Flex
-          display: 'flex',
-          flexDirection: 'column',
-          maxHeight: `calc(100vh - ${COPY_MODAL_TOP}px - var(--ant-margin-xl))`
-        },
-        body: { flex: 1, minHeight: 0, overflowY: 'auto' }
-      }}
-      title={
-        <div className={styles.header}>
-          <div>Synchronize environments</div>
-          <Mono type="secondary" size="small" className={styles.sourceName}>
-            {source.Name}
-          </Mono>
-        </div>
-      }
+      title="Synchronize environments"
+      subtitle={source.Name}
       closable={!copying}
       mask={{ closable: !copying }}
-      // Esc goes through useEscape, so it doesn't also close the pane.
-      keyboard={false}
       onCancel={close}
       footer={
         <CopyFooter
@@ -140,7 +118,7 @@ const CopyForm = ({
           </Typography.Text>
         )}
       </Flex>
-    </Modal>
+    </ScrollModal>
   );
 };
 

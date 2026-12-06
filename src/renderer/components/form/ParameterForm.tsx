@@ -1,10 +1,14 @@
-import { useState } from 'react';
-import { Form, Typography } from 'antd';
+import { useId, useState } from 'react';
+import { Form } from 'antd';
 import { useLocationContext } from '../../state/settings';
+import { uiActions } from '../../state/ui';
 import type { NewParameterPrefill } from '../../state/ui';
+import useEscape from '../../hooks/useEscape';
 import { isSubmitShortcut } from '../../utils/keys';
+import { FORM_MODAL_WIDTH } from '../../utils/layout';
 import { isValueValid } from '../../utils/parameterValue';
-import PaneHeader from '../detail/PaneHeader';
+import PartialFailureAlert from '../common/PartialFailureAlert';
+import ScrollModal from '../common/ScrollModal';
 import CreatePreview from './CreatePreview';
 import FormFooter from './FormFooter';
 import NamingFields from './NamingFields';
@@ -12,16 +16,22 @@ import ParameterFields, { initialValuesOf } from './ParameterFields';
 import useCreateSubmit from './useCreateSubmit';
 import type { FormValues } from './useCreateSubmit';
 import useNaming from './useNaming';
+import styles from './ParameterForm.module.css';
 
-// Creates a parameter, or the same key in several environments of a service.
-// `prefill` comes from Duplicate or from setting a missing value; without it
-// the form starts at the location.
+// The dialog that creates a parameter, or the same key in several
+// environments of a service. `prefill` comes from Duplicate or from setting a
+// missing value; without it the form starts at the location.
 const ParameterForm = ({
-  prefill
+  prefill,
+  open,
+  afterClose
 }: {
   prefill: NewParameterPrefill | null;
+  open: boolean;
+  afterClose: () => void;
 }) => {
   const [form] = Form.useForm<FormValues>();
+  const formId = useId();
   const { delimiter } = useLocationContext();
   const { submit, submitting, outcome, created, clearOutcome } =
     useCreateSubmit();
@@ -38,6 +48,12 @@ const ParameterForm = ({
     !naming.blocked &&
     !!pending.length &&
     isValueValid(value);
+  const failed = outcome?.failed.size ?? 0;
+
+  const close = () => {
+    if (!submitting) uiActions.closeNewParameter();
+  };
+  useEscape(close, open);
 
   const onSubmit = () => {
     if (!ready || submitting) return;
@@ -45,13 +61,28 @@ const ParameterForm = ({
   };
 
   return (
-    <>
-      <PaneHeader>
-        <Typography.Title level={5} style={{ margin: 0 }}>
-          {prefill?.source ? 'Duplicate parameter' : 'New parameter'}
-        </Typography.Title>
-      </PaneHeader>
+    <ScrollModal
+      open={open}
+      afterClose={afterClose}
+      width={FORM_MODAL_WIDTH}
+      title={prefill?.source ? 'Duplicate parameter' : 'New parameter'}
+      closable={!submitting}
+      // A click outside doesn't drop the draft.
+      mask={{ closable: false }}
+      onCancel={close}
+      footer={
+        <FormFooter
+          formId={formId}
+          targets={targets.length}
+          failed={failed}
+          ready={ready}
+          submitting={submitting}
+          onCancel={close}
+        />
+      }
+    >
       <Form
+        id={formId}
         form={form}
         layout="vertical"
         initialValues={initialValues}
@@ -67,14 +98,16 @@ const ParameterForm = ({
           several={targets.length > 1}
           focusValue={prefill?.focusValue}
         />
-        <FormFooter
-          targets={targets.length}
-          failed={outcome?.failed.size ?? 0}
-          ready={ready}
-          submitting={submitting}
-        />
+        {failed > 0 && (
+          <PartialFailureAlert
+            verb="Created"
+            done={targets.length - failed}
+            total={targets.length}
+            className={styles.alert}
+          />
+        )}
       </Form>
-    </>
+    </ScrollModal>
   );
 };
 

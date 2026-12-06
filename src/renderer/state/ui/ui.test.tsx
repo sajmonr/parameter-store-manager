@@ -64,20 +64,29 @@ describe('ui state', () => {
   it('opens the detail pane on selection and closes it again', () => {
     const { result } = setup();
     act(() => uiActions.selectParameter('/dev/app/Title'));
-    expect(ui().paneMode).toBe('detail');
+    expect(ui().selectedName).toBe('/dev/app/Title');
     expect(result.current.selected?.Value).toBe('value of /dev/app/Title');
 
     act(() => uiActions.closePane());
-    expect(ui().paneMode).toBe(null);
+    expect(ui().selectedName).toBe(null);
     expect(result.current.selected).toBe(null);
   });
 
-  it('opens the new form with a prefill', () => {
+  it('opens the new form with a prefill, over the open pane', () => {
     setup();
+    uiActions.selectParameter('/dev/app/Title');
     const prefill = { source: '/dev/Title' };
     uiActions.openNewParameter(prefill);
-    expect(ui().paneMode).toBe('new');
-    expect(ui().newPrefill).toBe(prefill);
+    expect(ui().newRequest?.prefill).toBe(prefill);
+    expect(ui().selectedName).toBe('/dev/app/Title');
+
+    const { id } = ui().newRequest!;
+    uiActions.openNewParameter(prefill);
+    expect(ui().newRequest?.id).not.toBe(id);
+
+    uiActions.closeNewParameter();
+    expect(ui().newRequest).toBe(null);
+    expect(ui().selectedName).toBe('/dev/app/Title');
   });
 
   it('shows a created parameter outside the scope by moving the scope', () => {

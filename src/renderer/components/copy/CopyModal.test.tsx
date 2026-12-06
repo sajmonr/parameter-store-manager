@@ -277,7 +277,9 @@ describe('Synchronize environments', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(useUiStore.getState().copyRequest).toBeNull();
-    expect(useUiStore.getState().paneMode).toBe('detail');
+    expect(useUiStore.getState().selectedName).toBe(
+      '/development/compass/Secret'
+    );
   });
 
   it('defaults the KMS key for an environment named like an object property', async () => {

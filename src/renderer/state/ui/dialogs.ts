@@ -15,12 +15,10 @@ export const finishDelete = (
   context: string,
   { deleted, failed }: { deleted: string[]; failed: string[] }
 ) => {
-  const { selectedName, paneMode } = get();
+  const { selectedName } = get();
   setChecked(context, failed);
   set({ pendingDelete: null });
-  if (paneMode === 'detail' && selectedName && deleted.includes(selectedName)) {
-    closePane();
-  }
+  if (selectedName && deleted.includes(selectedName)) closePane();
 };
 
 let copyRequests = 0;

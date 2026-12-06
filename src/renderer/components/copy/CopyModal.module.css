@@ -1,16 +1,3 @@
-.header {
-  min-width: 0;
-}
-
-/* Normal weight inside the bold modal title. */
-.sourceName {
-  display: block;
-  /* stylelint-disable-next-line declaration-property-unit-disallowed-list -- an optical nudge, smaller than any margin token */
-  margin-top: 2px;
-  font-weight: normal;
-  word-break: break-all;
-}
-
 /* The value being copied, on one line. */
 .source {
   min-width: 0;

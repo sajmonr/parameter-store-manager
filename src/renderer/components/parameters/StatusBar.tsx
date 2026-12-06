@@ -1,6 +1,5 @@
 import { Flex } from 'antd';
 import { useParameters } from '../../state/parameters';
-import { useUiStore } from '../../state/ui';
 import {
   useLoaded,
   useSelectedParameter,
@@ -19,11 +18,9 @@ const StatusBar = ({ compared }: { compared: Compared | null }) => {
   const visible = useVisibleParameters().length;
   const total = parameters.length;
   const loaded = useLoaded();
-  const paneMode = useUiStore(state => state.paneMode);
   const selected = useSelectedParameter();
   // When the pane shows a parameter, as in DetailHost.
-  const detailOpen =
-    paneMode === 'detail' && !!selected && loadState === 'ready';
+  const detailOpen = !!selected && loadState === 'ready';
   const hints = [
     !compared && '↑↓ move',
     detailOpen && 'Esc close details'
