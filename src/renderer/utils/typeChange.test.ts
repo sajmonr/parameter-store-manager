@@ -26,7 +26,7 @@ describe('typeChangeWarnings', () => {
     ).toEqual([
       {
         tone: 'warning',
-        text: 'Deletes Password and creates it again as SecureString. Version history will be lost.'
+        text: 'Deletes Password and creates it again as SecureString. Version history, tags and policies will be lost, and the tier goes back to the default.'
       }
     ]);
   });
@@ -49,7 +49,7 @@ describe('typeChangeWarnings', () => {
       { tone: 'danger', text: 'The new value is stored unencrypted.' },
       {
         tone: 'warning',
-        text: 'Deletes Password and creates it again as String. Version history will be lost.'
+        text: 'Deletes Password and creates it again as String. Version history, tags and policies will be lost, and the tier goes back to the default.'
       }
     ]);
   });

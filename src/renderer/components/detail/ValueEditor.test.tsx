@@ -75,7 +75,7 @@ describe('changing the type in the edit dialog', () => {
     await user.click(strategy(/Delete and recreate/));
     expect(dialog).not.toHaveTextContent('Older versions stay in history');
     expect(dialog).toHaveTextContent(
-      'Deletes Title and creates it again as SecureString. Version history will be lost.'
+      'Deletes Title and creates it again as SecureString. Version history, tags and policies will be lost, and the tier goes back to the default.'
     );
     expect(dialog).toHaveTextContent('Recreates as version 1');
 
@@ -200,7 +200,7 @@ describe('changing the type in the edit dialog', () => {
     });
   });
 
-  it('shows the value when the parameter was deleted but not recreated', async () => {
+  it('keeps the value, masked, when the parameter was deleted but not recreated', async () => {
     api.parametersService.put.mockRejectedValue(
       Object.assign(new Error('No access to the key'), {
         code: 'AccessDeniedException'
@@ -219,6 +219,8 @@ describe('changing the type in the edit dialog', () => {
       'AccessDeniedException: No access to the key'
     );
     expect(notice).toHaveTextContent('/dev/app/Title');
+    expect(notice).not.toHaveTextContent('Dashboard');
+    await user.click(within(notice).getByRole('button', { name: /Reveal/ }));
     expect(notice).toHaveTextContent('Dashboard');
     // It is gone from the list, so the pane closes.
     await waitFor(() =>

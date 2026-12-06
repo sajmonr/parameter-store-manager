@@ -71,7 +71,7 @@ export const typeChangeWarnings = ({
   if (!overwrite) {
     warnings.push({
       tone: 'warning',
-      text: `Deletes ${name} and creates it again as ${to}. Version history will be lost.`
+      text: `Deletes ${name} and creates it again as ${to}. Version history, tags and policies will be lost, and the tier goes back to the default.`
     });
   }
   return warnings;

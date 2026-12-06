@@ -30,6 +30,7 @@ import ScrollModal, { INITIAL_FOCUS, ModalFooter } from '../common/ScrollModal';
 import KmsKeySelect from '../form/KmsKeySelect';
 import { editableTypeOptions } from '../form/ParameterFields';
 import TypeChangePanel from './TypeChangePanel';
+import UnsavedValue from './UnsavedValue';
 import styles from './ValueEditor.module.css';
 
 // The dialog that edits the value, description, type and KMS key; the name
@@ -92,8 +93,9 @@ const ValueEditor = ({ parameter, open, onDone }: ValueEditorProps) => {
           saved('Parameter recreated', result.version);
           return;
         }
-        // The parameter is gone, and the pane with it: the value stays on
-        // screen until the user closes the notification.
+        // The parameter is gone, and the pane with it: the value stays in
+        // the notification until the user closes it. A type change always
+        // has SecureString on one side, so the value is masked.
         notifyError('Parameter was deleted but not recreated', undefined, {
           description: (
             <Flex vertical gap="small">
@@ -102,9 +104,7 @@ const ValueEditor = ({ parameter, open, onDone }: ValueEditorProps) => {
                 Create <Mono copyable>{parameter.Name}</Mono> again with this
                 value:
               </span>
-              <Mono copyable style={{ whiteSpace: 'pre-wrap' }}>
-                {value}
-              </Mono>
+              <UnsavedValue value={value} />
             </Flex>
           ),
           duration: 0
