@@ -3,8 +3,6 @@ import type { EditableParameterType } from '../../../shared/parameterTypes';
 import type { CompareFilter } from '../../utils/compare';
 import type { Location, LocationView } from '../../utils/location';
 
-export type PaneMode = 'detail' | 'new';
-
 export type Page = 'parameters' | 'importExport' | 'settings';
 
 export type SettingsSection = 'aws' | 'services' | 'display';
@@ -22,6 +20,14 @@ export interface NewParameterPrefill {
   value?: string;
   // The value field gets the focus.
   focusValue?: boolean;
+}
+
+// One opening of the new-parameter dialog.
+export interface NewParameterRequest {
+  // Tells apart two openings with the same prefill.
+  id: number;
+  // null for a blank form.
+  prefill: NewParameterPrefill | null;
 }
 
 // The copy dialog's starting point.
@@ -65,6 +71,7 @@ export interface UiState {
   query: string;
   // The expanded tree nodes of each view.
   expanded: Record<LocationView, string[]>;
+  // The parameter the detail pane shows; null while the pane is closed.
   selectedName: string | null;
   // The table rows checked for bulk actions, by full name.
   checked: Checked;
@@ -78,9 +85,8 @@ export interface UiState {
   pendingDelete: DeleteRequest | null;
   // null while the copy dialog is closed.
   copyRequest: CopyRequest | null;
-  // null while the pane is closed.
-  paneMode: PaneMode | null;
-  newPrefill: NewParameterPrefill | null;
+  // null while the new-parameter dialog is closed.
+  newRequest: NewParameterRequest | null;
   // The section the Settings page shows; kept while the page is hidden.
   settingsSection: SettingsSection;
 }

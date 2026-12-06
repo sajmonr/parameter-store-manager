@@ -6,7 +6,6 @@ import { usePathDelimiter, useSettingsStore } from '../../state/settings';
 import { useParameterPlace } from '../../state/views';
 import { folderOf, leafOf } from '../../utils/paths';
 import { layoutPattern } from '../../utils/structure';
-import useEscape from '../../hooks/useEscape';
 import BreakablePath from '../common/BreakablePath';
 import Mono from '../common/Mono';
 import ParameterTypeTag from '../common/ParameterTypeTag';
@@ -19,18 +18,23 @@ import EnvironmentChips from './EnvironmentChips';
 import { isSecure } from '../../../shared/parameterTypes';
 import { OTHER_PATHS_LABEL } from '../../utils/labels';
 
-// The selected parameter. Rendered with key={name}, so editing and the
-// revealed value reset when the selection changes. With the structure on, it
+// The selected parameter. Rendered with key={name}, so the edit dialog and
+// the revealed value reset when the selection changes. With the structure on, it
 // shows the parameter's service and environment and the service's other
 // environments, or why it's under Other paths.
 const ParameterDetail = ({ parameter }: { parameter: ParameterEntry }) => {
   const delimiter = usePathDelimiter();
   const structure = useSettingsStore(settings => settings.structure);
   const place = useParameterPlace(parameter.Name);
+  // The edit dialog, and a count of its openings: each starts afresh.
   const [editing, setEditing] = useState(false);
+  const [edits, setEdits] = useState(0);
   const [revealed, setRevealed] = useState(false);
 
-  useEscape(() => setEditing(false), editing);
+  const edit = () => {
+    setEdits(count => count + 1);
+    setEditing(true);
+  };
 
   const keyFolder = place && folderOf(place.key, delimiter);
 
@@ -65,22 +69,19 @@ const ParameterDetail = ({ parameter }: { parameter: ParameterEntry }) => {
           <BreakablePath path={parameter.Name} delimiter={delimiter} />
         </Mono>
       </PaneHeader>
-      {editing ? (
-        <ValueEditor parameter={parameter} onDone={() => setEditing(false)} />
-      ) : (
-        <>
-          <DetailActions
-            parameter={parameter}
-            onEdit={() => setEditing(true)}
-          />
-          <ValueWell
-            value={parameter.Value}
-            secure={isSecure(parameter)}
-            revealed={revealed}
-            onToggleReveal={() => setRevealed(r => !r)}
-          />
-        </>
-      )}
+      <DetailActions parameter={parameter} onEdit={edit} />
+      <ValueWell
+        value={parameter.Value}
+        secure={isSecure(parameter)}
+        revealed={revealed}
+        onToggleReveal={() => setRevealed(r => !r)}
+      />
+      <ValueEditor
+        key={edits}
+        parameter={parameter}
+        open={editing}
+        onDone={() => setEditing(false)}
+      />
       <ParameterMeta
         parameter={parameter}
         environments={

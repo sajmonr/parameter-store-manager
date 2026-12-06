@@ -56,10 +56,6 @@
   margin-bottom: var(--ant-margin);
 }
 
-.hint {
-  flex: 1;
-}
-
 /* Clears the character count on the right of the value. */
 .valueNote {
   display: block;

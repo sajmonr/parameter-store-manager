@@ -10,7 +10,7 @@ import type { NewParameterPrefill } from '../../state/ui';
 import type { Location } from '../../utils/location';
 import { renderWithProviders } from '../../test/render';
 import { createTestState, makeParameter } from '../../test/testState';
-import ParameterForm from './ParameterForm';
+import NewParameterModal from './NewParameterModal';
 
 vi.mock('../../services', () => import('../../test/mockServices'));
 
@@ -48,9 +48,7 @@ const setup = ({
   });
   uiActions.setLocation(location);
   uiActions.openNewParameter(prefill);
-  return renderWithProviders(<ParameterForm prefill={prefill} />, {
-    queryClient
-  });
+  return renderWithProviders(<NewParameterModal />, { queryClient });
 };
 
 const atService: SetupOptions = {
@@ -283,7 +281,7 @@ describe('ParameterForm in structured mode', () => {
     expect(options()).toEqual(['AppServer/']);
     await user.keyboard('{Escape}');
     expect(options()).toEqual([]);
-    expect(useUiStore.getState().paneMode).toBe('new');
+    expect(useUiStore.getState().newRequest).not.toBe(null);
     await user.type(keyField(), 'A');
     await user.keyboard('{Enter}');
     expect(keyField()).toHaveValue('AppServer/');

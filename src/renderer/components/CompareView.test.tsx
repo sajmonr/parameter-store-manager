@@ -282,7 +282,7 @@ describe('Compare mode', () => {
       await screen.findByRole('menuitem', { name: /Enter a new value/ })
     );
 
-    const pane = await screen.findByRole('complementary', { name: 'Details' });
+    const pane = await screen.findByRole('dialog');
     expect(within(pane).getByText('New parameter')).toBeInTheDocument();
     expect(within(pane).getByTitle('compass')).toBeInTheDocument();
     expect(

@@ -100,7 +100,7 @@ describe('AWS connection', () => {
     await waitFor(() =>
       expect(api.parametersService.describe).toHaveBeenCalled()
     );
-    expect(ui().paneMode).toBeNull();
+    expect(ui().selectedName).toBeNull();
     expect(getLocation()).toEqual({ view: 'paths', scope: '' });
   });
 

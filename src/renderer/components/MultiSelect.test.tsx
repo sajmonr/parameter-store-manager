@@ -77,7 +77,7 @@ describe('checking rows', () => {
 
     await user.click(rowCheckbox('/development/compass/Flag'));
     expect(checkedNames()).toEqual(['/development/compass/Flag']);
-    expect(useUiStore.getState().paneMode).toBe(null);
+    expect(useUiStore.getState().selectedName).toBe(null);
 
     await user.click(within(table()).getByText('Flag'));
     expect(useUiStore.getState().selectedName).toBe(
@@ -231,7 +231,7 @@ describe('deleting', () => {
       })
     );
 
-    await waitFor(() => expect(useUiStore.getState().paneMode).toBe(null));
+    await waitFor(() => expect(useUiStore.getState().selectedName).toBe(null));
     expect(useUiStore.getState().selectedName).toBe(null);
   });
 });
