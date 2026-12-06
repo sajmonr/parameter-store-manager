@@ -3,6 +3,7 @@ export { useLoadProgress } from './loadProgress';
 export { refreshParameters, useParameters } from './query';
 export {
   putParameter,
+  SOURCE_CHANGED,
   useCopyValue,
   useCreateParameters,
   useDeleteParameters,

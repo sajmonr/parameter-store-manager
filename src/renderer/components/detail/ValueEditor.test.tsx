@@ -4,7 +4,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { UserEvent } from '@testing-library/user-event';
 import * as api from '../../test/mockServices';
+import { SOURCE_CHANGED } from '../../state/parameters';
 import type { ParameterEntry } from '../../state/parameters';
+import { useSettingsStore } from '../../state/settings';
 import { uiActions, useUiStore } from '../../state/ui';
 import { renderWithProviders } from '../../test/render';
 import { createTestState, makeParameter } from '../../test/testState';
@@ -228,6 +230,26 @@ describe('changing the type in the edit dialog', () => {
         screen.queryByRole('complementary', { name: 'Details' })
       ).not.toBeInTheDocument()
     );
+  });
+
+  it("doesn't create it in another region when the settings change after the delete", async () => {
+    api.parametersService.delete.mockImplementation(names => {
+      useSettingsStore.setState({ ssmRegion: 'eu-west-1' });
+      return Promise.resolve({ deleted: names, invalid: [] });
+    });
+    const { user } = await edit(secret);
+    await pickType(user, 'String');
+    await user.click(strategy(/Delete and recreate/));
+    await save(user);
+
+    const title = await screen.findByText(
+      'Parameter was deleted but not recreated'
+    );
+    const notice = title.closest<HTMLElement>('.ant-notification-notice')!;
+    expect(notice).toHaveTextContent(SOURCE_CHANGED);
+    expect(notice).toHaveTextContent('/dev/app/Password');
+    expect(notice).not.toHaveTextContent('hunter2');
+    expect(api.parametersService.put).not.toHaveBeenCalled();
   });
 
   it('changes nothing when the delete fails', async () => {

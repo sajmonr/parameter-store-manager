@@ -41,6 +41,12 @@ export const usePutParameter = () => {
   });
 };
 
+export const SOURCE_CHANGED =
+  'The AWS profile or region changed before the parameter was created again.';
+
+const isSameKey = (a: readonly string[], b: readonly string[]) =>
+  a.every((part, index) => part === b[index]);
+
 // What a recreate did. When the create fails, the parameter is gone: the
 // caller has to show the value, so it isn't lost.
 export type RecreateResult =
@@ -49,7 +55,9 @@ export type RecreateResult =
 
 // Deletes a parameter and creates it again from `request`, which starts its
 // history over at version 1. A failed delete throws and changes nothing. The
-// create is tried again while SSM throttles.
+// create is tried again while SSM throttles. Each call goes to the profile
+// and region in the settings at that moment, so if those change after the
+// delete, the create is skipped: the value must not land in another account.
 export const useRecreateParameter = () => {
   const client = useQueryClient();
   return useMutation({
@@ -61,9 +69,10 @@ export const useRecreateParameter = () => {
       // A name SSM reports as invalid is already gone, so it is created too.
       await parametersService.delete([name]);
       try {
-        const { version } = await retryWithBackoff(() =>
-          putParameter(client, { ...request, overwrite: false })
-        );
+        const { version } = await retryWithBackoff(() => {
+          if (!isSameKey(key, currentKey())) throw new Error(SOURCE_CHANGED);
+          return putParameter(client, { ...request, overwrite: false });
+        });
         return { status: 'recreated', version };
       } catch (error) {
         recordChange(key, name, 'deleted');
