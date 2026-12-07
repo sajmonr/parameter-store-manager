@@ -35,7 +35,8 @@ export const TABLE_CHECKBOX_COLUMN_WIDTH = 28;
 // The table's Name column, resized by dragging its header's edge and
 // remembered under TABLE_NAME_WIDTH_STORAGE_KEY. Until then it takes 45% of
 // what the fixed columns leave; the Value column always keeps its minimum.
-export const TABLE_NAME_MIN_WIDTH = 160;
+// Both minimums fit in the narrowest table (MIN_TABLE_WIDTH).
+export const TABLE_NAME_MIN_WIDTH = 120;
 export const TABLE_VALUE_MIN_WIDTH = 160;
 export const TABLE_NAME_DEFAULT_SHARE = 0.45;
 export const TABLE_NAME_WIDTH_STORAGE_KEY = 'tableNameWidth';
@@ -45,8 +46,8 @@ export const COLUMN_RESIZE_HANDLE_WIDTH = 8;
 
 // The compare grid: a key column, then one per environment. The key column
 // is resized by dragging its header's edge and remembered under
-// COMPARE_KEY_WIDTH_STORAGE_KEY; the grid scrolls sideways, so its widest
-// doesn't depend on the window.
+// COMPARE_KEY_WIDTH_STORAGE_KEY. It stays put while the grid scrolls
+// sideways, so it always leaves room for an environment column.
 export const COMPARE_KEY_COLUMN_WIDTH = 300;
 export const COMPARE_KEY_MIN_WIDTH = 160;
 export const COMPARE_KEY_MAX_WIDTH = 800;
@@ -120,3 +121,17 @@ export const tableNameMaxWidth = (tableWidth: number) =>
     TABLE_NAME_MIN_WIDTH,
     tableFreeWidth(tableWidth) - TABLE_VALUE_MIN_WIDTH
   );
+
+// The widest the compare Key column can be in a grid `viewWidth` wide: it
+// never covers every environment column. No tighter than
+// COMPARE_KEY_MAX_WIDTH until the grid is measured.
+export const compareKeyMaxWidth = (viewWidth: number) =>
+  viewWidth > 0
+    ? Math.max(
+        COMPARE_KEY_MIN_WIDTH,
+        Math.min(
+          COMPARE_KEY_MAX_WIDTH,
+          viewWidth - COMPARE_MIN_ENV_COLUMN_WIDTH
+        )
+      )
+    : COMPARE_KEY_MAX_WIDTH;

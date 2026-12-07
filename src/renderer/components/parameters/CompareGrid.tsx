@@ -12,11 +12,12 @@ import {
 import type { CompareKey, Comparison } from '../../utils/compare';
 import {
   COMPARE_KEY_COLUMN_WIDTH,
-  COMPARE_KEY_MAX_WIDTH,
   COMPARE_KEY_MIN_WIDTH,
   COMPARE_KEY_WIDTH_STORAGE_KEY,
-  COMPARE_MIN_ENV_COLUMN_WIDTH
+  COMPARE_MIN_ENV_COLUMN_WIDTH,
+  compareKeyMaxWidth
 } from '../../utils/layout';
+import useElementSize from '../../hooks/useElementSize';
 import useResizableWidth from '../../hooks/useResizableWidth';
 import CompareProgress from './CompareProgress';
 import CompareEmptyState from './compare/CompareEmptyState';
@@ -55,11 +56,14 @@ const CompareGrid = ({ comparison, keys, ready, failed }: CompareGridProps) => {
   // Like the filter's counts: the keys matching the search, before the
   // filter.
   const counts = useMemo(() => countsByEnvironment(comparison), [comparison]);
+  // The key column is sticky, so it never gets wide enough to cover every
+  // environment column; a narrower window narrows it too.
+  const [scrollRef, { width: viewWidth }] = useElementSize();
   const keyWidth = useResizableWidth({
     storageKey: COMPARE_KEY_WIDTH_STORAGE_KEY,
     defaultWidth: COMPARE_KEY_COLUMN_WIDTH,
     min: COMPARE_KEY_MIN_WIDTH,
-    max: COMPARE_KEY_MAX_WIDTH
+    max: compareKeyMaxWidth(viewWidth)
   });
 
   if (ready && !keys.length) {
@@ -74,7 +78,7 @@ const CompareGrid = ({ comparison, keys, ready, failed }: CompareGridProps) => {
 
   return (
     <Flex vertical className={styles.frame}>
-      <div className={styles.scroll}>
+      <div ref={scrollRef} className={styles.scroll}>
         <div
           role="table"
           aria-label="Compare environments"

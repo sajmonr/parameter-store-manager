@@ -183,6 +183,23 @@ describe('Compare mode', () => {
     expect(keyColumn()).toBe('300px');
   });
 
+  it('keeps the key column from covering every environment', async () => {
+    window.localStorage.clear();
+    await startComparing();
+    const handle = within(
+      within(grid()).getByRole('columnheader', { name: 'Key' })
+    ).getByRole('separator', { hidden: true });
+
+    // The grid measures 900px in tests: one environment column (200px) stays
+    // in view.
+    fireEvent.pointerDown(handle, { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 2000, pointerId: 1 });
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(
+      grid().style.getPropertyValue('--compare-columns').split(' ')[0]
+    ).toBe('700px');
+  });
+
   it('reveals a key in every environment from its row', async () => {
     const user = await startComparing();
     const rowButton = (name: string) =>
