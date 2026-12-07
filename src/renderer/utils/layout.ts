@@ -32,8 +32,25 @@ export const TABLE_HEADER_HEIGHT = 39;
 export const TABLE_LOCK_COLUMN_WIDTH = 40;
 export const TABLE_CHECKBOX_COLUMN_WIDTH = 28;
 
-// The compare grid: a key column, then one per environment.
+// The table's Name column, resized by dragging its header's edge and
+// remembered under TABLE_NAME_WIDTH_STORAGE_KEY. Until then it takes 45% of
+// what the fixed columns leave; the Value column always keeps its minimum.
+export const TABLE_NAME_MIN_WIDTH = 160;
+export const TABLE_VALUE_MIN_WIDTH = 160;
+export const TABLE_NAME_DEFAULT_SHARE = 0.45;
+export const TABLE_NAME_WIDTH_STORAGE_KEY = 'tableNameWidth';
+
+// The drag handle on a resizable column header's right edge.
+export const COLUMN_RESIZE_HANDLE_WIDTH = 8;
+
+// The compare grid: a key column, then one per environment. The key column
+// is resized by dragging its header's edge and remembered under
+// COMPARE_KEY_WIDTH_STORAGE_KEY; the grid scrolls sideways, so its widest
+// doesn't depend on the window.
 export const COMPARE_KEY_COLUMN_WIDTH = 300;
+export const COMPARE_KEY_MIN_WIDTH = 160;
+export const COMPARE_KEY_MAX_WIDTH = 800;
+export const COMPARE_KEY_WIDTH_STORAGE_KEY = 'compareKeyWidth';
 export const COMPARE_MIN_ENV_COLUMN_WIDTH = 200;
 
 // The Settings page: the section menu, and the section's readable width.
@@ -71,7 +88,8 @@ export const layoutVariables = {
   '--search-min-width': `${SEARCH_MIN_WIDTH}px`,
   '--search-max-width': `${SEARCH_MAX_WIDTH}px`,
   '--pane-width': `${PANE_WIDTH}px`,
-  '--settings-nav-width': `${SETTINGS_NAV_WIDTH}px`
+  '--settings-nav-width': `${SETTINGS_NAV_WIDTH}px`,
+  '--column-resize-handle-width': `${COLUMN_RESIZE_HANDLE_WIDTH}px`
 } as CSSProperties;
 
 // The widest the sider can be: what's left of the window after the rail,
@@ -83,4 +101,22 @@ export const siderMaxWidth = (windowWidth: number, narrow: boolean) =>
       SIDER_MAX_WIDTH,
       windowWidth - RAIL_WIDTH - (narrow ? 0 : PANE_WIDTH) - MIN_TABLE_WIDTH
     )
+  );
+
+// What the table's fixed columns leave for the Name and Value columns.
+const tableFreeWidth = (tableWidth: number) =>
+  tableWidth - TABLE_CHECKBOX_COLUMN_WIDTH - TABLE_LOCK_COLUMN_WIDTH;
+
+// The Name column's width until the user resizes it.
+export const tableNameDefaultWidth = (tableWidth: number) =>
+  Math.max(
+    TABLE_NAME_MIN_WIDTH,
+    Math.round(tableFreeWidth(tableWidth) * TABLE_NAME_DEFAULT_SHARE)
+  );
+
+// The widest the Name column can be: the Value column keeps its minimum.
+export const tableNameMaxWidth = (tableWidth: number) =>
+  Math.max(
+    TABLE_NAME_MIN_WIDTH,
+    tableFreeWidth(tableWidth) - TABLE_VALUE_MIN_WIDTH
   );

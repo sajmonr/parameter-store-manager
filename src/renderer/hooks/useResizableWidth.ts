@@ -59,4 +59,6 @@ const useResizableWidth = ({
   };
 };
 
+export type ResizableWidth = ReturnType<typeof useResizableWidth>;
+
 export default useResizableWidth;

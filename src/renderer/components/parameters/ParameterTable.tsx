@@ -9,10 +9,15 @@ import { useCheckContext, useLocation } from '../../state/views';
 import { isEnvironmentLocation, isServiceLocation } from '../../utils/location';
 import { isGroupRow, tableRowsOf } from '../../utils/tableRows';
 import useElementSize from '../../hooks/useElementSize';
+import useResizableWidth from '../../hooks/useResizableWidth';
 import styles from './ParameterTable.module.css';
 import {
   TABLE_CHECKBOX_COLUMN_WIDTH,
-  TABLE_HEADER_HEIGHT
+  TABLE_HEADER_HEIGHT,
+  TABLE_NAME_MIN_WIDTH,
+  TABLE_NAME_WIDTH_STORAGE_KEY,
+  tableNameDefaultWidth,
+  tableNameMaxWidth
 } from '../../utils/layout';
 import { cx } from '../../utils/classNames';
 import { flushTableTheme } from '../../theme';
@@ -62,7 +67,18 @@ const ParameterTable = ({
   }, [selectedName, location]);
 
   useArrowNavigation(parameters, selectedName);
-  const columns = useTableColumns({ width, nameTitle, selectedName, revealed });
+  const nameWidth = useResizableWidth({
+    storageKey: TABLE_NAME_WIDTH_STORAGE_KEY,
+    defaultWidth: tableNameDefaultWidth(width),
+    min: TABLE_NAME_MIN_WIDTH,
+    max: tableNameMaxWidth(width)
+  });
+  const columns = useTableColumns({
+    nameWidth,
+    nameTitle,
+    selectedName,
+    revealed
+  });
 
   return (
     <div ref={ref} className={styles.container}>

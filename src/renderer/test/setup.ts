@@ -34,6 +34,9 @@ if (typeof window !== 'undefined') {
     disconnect() {}
   };
 
+  // Column resize handles capture the pointer while dragging.
+  Element.prototype.setPointerCapture ??= () => {};
+
   Object.defineProperty(navigator, 'clipboard', {
     configurable: true,
     value: { writeText: vi.fn(() => Promise.resolve()) }

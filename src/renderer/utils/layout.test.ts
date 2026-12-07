@@ -4,7 +4,10 @@ import {
   PANE_WIDTH,
   RAIL_WIDTH,
   SIDER_MIN_WIDTH,
-  siderMaxWidth
+  siderMaxWidth,
+  TABLE_NAME_MIN_WIDTH,
+  tableNameDefaultWidth,
+  tableNameMaxWidth
 } from './layout';
 
 describe('siderMaxWidth', () => {
@@ -30,5 +33,20 @@ describe('siderMaxWidth', () => {
     });
     // The narrowest window: no docked pane.
     expect(900 - RAIL_WIDTH - siderMaxWidth(900, true)).toBe(MIN_TABLE_WIDTH);
+  });
+});
+
+describe('table Name column', () => {
+  it('defaults to 45% of what the fixed columns leave', () => {
+    expect(tableNameDefaultWidth(868)).toBe(360);
+  });
+
+  it('leaves the Value column its minimum width', () => {
+    expect(tableNameMaxWidth(868)).toBe(640);
+  });
+
+  it('never goes below the minimum width', () => {
+    expect(tableNameDefaultWidth(0)).toBe(TABLE_NAME_MIN_WIDTH);
+    expect(tableNameMaxWidth(0)).toBe(TABLE_NAME_MIN_WIDTH);
   });
 });
