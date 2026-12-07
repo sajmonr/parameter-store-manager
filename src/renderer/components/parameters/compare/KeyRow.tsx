@@ -10,6 +10,7 @@ import { leafOf } from '../../../utils/paths';
 import Mono from '../../common/Mono';
 import NotSetCell from '../NotSetCell';
 import CompareValueCell from './CompareValueCell';
+import RevealKeyAction from './RevealKeyAction';
 import SyncAction from './SyncAction';
 import styles from '../CompareGrid.module.css';
 
@@ -21,8 +22,8 @@ interface KeyRowProps {
   revealed: ReadonlySet<string>;
 }
 
-// The key, sticky on the left with its status tags, then its value in each
-// environment.
+// The key, sticky on the left with its status tags and actions, then its
+// value in each environment.
 const KeyRow = memo(
   ({ row, environments, selectedName, revealed }: KeyRowProps) => {
     const delimiter = usePathDelimiter();
@@ -74,6 +75,7 @@ const KeyRow = memo(
             {(differs || missing.length > 0) && (
               <SyncAction row={row} environments={environments} />
             )}
+            <RevealKeyAction row={row} revealed={revealed} />
           </Flex>
         </Flex>
         {environments.map(env => {

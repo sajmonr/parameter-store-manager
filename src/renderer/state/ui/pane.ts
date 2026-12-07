@@ -1,6 +1,6 @@
 // The detail pane, the new-parameter dialog, the checked rows, compare mode and revealed values.
 import type { CompareFilter } from '../../utils/compare';
-import { toggleIn } from '../../utils/sets';
+import { toggleIn, withAll } from '../../utils/sets';
 import { get, initialUiState, set } from './store';
 import type { NewParameterPrefill } from './types';
 
@@ -41,3 +41,7 @@ export const clearRevealed = () => set({ revealed: initialUiState.revealed });
 
 export const toggleReveal = (name: string) =>
   set(state => ({ revealed: toggleIn(state.revealed, name) }));
+
+// Reveals every one of `names`, or masks them all again.
+export const setRevealed = (names: Iterable<string>, revealed: boolean) =>
+  set(state => ({ revealed: withAll(state.revealed, names, revealed) }));

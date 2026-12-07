@@ -9,7 +9,7 @@ import { folderOf } from './paths';
 import type { Matcher } from './search';
 import { parse } from './structure';
 import { compareStrings } from '../../shared/sort';
-import { isEditableType } from '../../shared/parameterTypes';
+import { isEditableType, isSecure } from '../../shared/parameterTypes';
 import { plural } from './plural';
 
 export type CompareFilter = 'all' | 'differs' | 'missing';
@@ -229,3 +229,10 @@ export const emptyReasonOf = (
 // Whether the parameter `name` is one of the row's cells.
 export const rowHas = (row: CompareKey, name: string | null) =>
   [...row.cells.values()].some(p => p.Name === name);
+
+// The row's SecureStrings whose value loaded: what revealing the key in
+// every environment shows. Empty when there is nothing to reveal.
+export const revealableNames = (row: CompareKey) =>
+  [...row.cells.values()]
+    .filter(p => isSecure(p) && p.Value !== undefined)
+    .map(p => p.Name);
