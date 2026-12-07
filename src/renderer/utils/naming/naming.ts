@@ -107,26 +107,26 @@ const namingAt = (
   return null;
 };
 
-// A duplicate of `source`: its name with 'Copy' added, in structured mode
-// when it fits the structure and a grouped view is shown.
-const copyNaming = (
+// A duplicate of `source`: its name unchanged, in structured mode when it
+// fits the structure and a grouped view is shown. The preview says it
+// already exists until the name, service or environment changes.
+const duplicateNaming = (
   source: string,
   location: Location,
   { structure, delimiter }: LocationContext,
   fallback: Naming
 ): Naming => {
-  const copy = `${source}Copy`;
   const match = parse(source, structure, delimiter);
   if (match && location.view !== 'paths') {
     return {
       mode: 'structured',
       service: match.service,
       envs: [match.env],
-      key: `${match.key}Copy`,
-      path: copy
+      key: match.key,
+      path: source
     };
   }
-  return { ...fallback, path: copy };
+  return { ...fallback, path: source };
 };
 
 // Path mode at the location's folder, with the first service that has
@@ -148,7 +148,7 @@ const pathNaming = (location: Location, ctx: LocationContext): Naming => {
 };
 
 // The form's start: a `target` key in one environment, the duplicated
-// parameter with 'Copy' after its name, or the place the user is at.
+// parameter's name, or the place the user is at.
 export const initialNaming = (
   location: Location,
   ctx: LocationContext,
@@ -166,7 +166,7 @@ export const initialNaming = (
     };
   }
   const fallback = pathNaming(location, ctx);
-  if (source !== null) return copyNaming(source, location, ctx, fallback);
+  if (source !== null) return duplicateNaming(source, location, ctx, fallback);
   return namingAt(location, ctx, fallback.path) ?? fallback;
 };
 

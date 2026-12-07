@@ -278,11 +278,11 @@ describe('initialNaming', () => {
       mode: 'structured',
       service: 'compass',
       envs: ['staging'],
-      key: 'AppServer/PortCopy'
+      key: 'AppServer/Port'
     });
     expect(initialNaming(location, ctx, '/random/Thing')).toMatchObject({
       mode: 'path',
-      path: '/random/ThingCopy'
+      path: '/random/Thing'
     });
     expect(
       initialNaming(
@@ -292,7 +292,7 @@ describe('initialNaming', () => {
       )
     ).toMatchObject({
       mode: 'path',
-      path: '/staging/compass/AppServer/PortCopy'
+      path: '/staging/compass/AppServer/Port'
     });
   });
 });
