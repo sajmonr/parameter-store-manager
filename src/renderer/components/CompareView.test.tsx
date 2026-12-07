@@ -1,6 +1,12 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest';
-import { act, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_STRUCTURE } from '../../shared/structure';
 import type { Structure } from '../../shared/structure';
@@ -155,6 +161,66 @@ describe('Compare mode', () => {
     expect(useUiStore.getState().revealed).toEqual(
       new Set(['/development/compass/Secret'])
     );
+  });
+
+  it('resizes the key column from its header, remembered until reset', async () => {
+    window.localStorage.clear();
+    await startComparing();
+    const keyColumn = () =>
+      grid().style.getPropertyValue('--compare-columns').split(' ')[0];
+    const handle = within(
+      within(grid()).getByRole('columnheader', { name: 'Key' })
+    ).getByRole('separator', { hidden: true });
+
+    expect(keyColumn()).toBe('300px');
+    fireEvent.pointerDown(handle, { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 420, pointerId: 1 });
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(keyColumn()).toBe('420px');
+    expect(window.localStorage.getItem('compareKeyWidth')).toBe('420');
+
+    fireEvent.doubleClick(handle);
+    expect(keyColumn()).toBe('300px');
+  });
+
+  it('keeps the key column from covering every environment', async () => {
+    window.localStorage.clear();
+    await startComparing();
+    const handle = within(
+      within(grid()).getByRole('columnheader', { name: 'Key' })
+    ).getByRole('separator', { hidden: true });
+
+    // The grid measures 900px in tests: one environment column (200px) stays
+    // in view.
+    fireEvent.pointerDown(handle, { button: 0, clientX: 300, pointerId: 1 });
+    fireEvent.pointerMove(handle, { clientX: 2000, pointerId: 1 });
+    fireEvent.pointerUp(handle, { pointerId: 1 });
+    expect(
+      grid().style.getPropertyValue('--compare-columns').split(' ')[0]
+    ).toBe('700px');
+  });
+
+  it('reveals a key in every environment from its row', async () => {
+    const user = await startComparing();
+    const rowButton = (name: string) =>
+      within(rowOf('Secret')).getByRole('button', { name });
+
+    // Nothing to reveal: no button.
+    expect(
+      within(rowOf('Flag')).queryByRole('button', {
+        name: 'Reveal in every environment'
+      })
+    ).toBeNull();
+
+    // One already shown: the first click shows the rest.
+    await user.click(within(rowOf('Secret')).getAllByLabelText('Reveal')[0]!);
+    await user.click(rowButton('Reveal in every environment'));
+    expect(within(rowOf('Secret')).getAllByText('dev-secret')).toHaveLength(2);
+    expect(useUiStore.getState().selectedName).toBeNull();
+
+    await user.click(rowButton('Hide in every environment'));
+    expect(within(rowOf('Secret')).queryByText('dev-secret')).toBeNull();
+    expect(useUiStore.getState().revealed.size).toBe(0);
   });
 
   it('opens a value in the detail pane and stays in compare mode', async () => {

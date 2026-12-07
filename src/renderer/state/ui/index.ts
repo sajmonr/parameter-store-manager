@@ -28,6 +28,7 @@ import {
   setChecked,
   setCompare,
   setCompareFilter,
+  setRevealed,
   toggleReveal
 } from './pane';
 
@@ -52,6 +53,7 @@ export const uiActions = {
   setCompare,
   setCompareFilter,
   toggleReveal,
+  setRevealed,
   clearRevealed,
   requestDelete,
   cancelDelete,

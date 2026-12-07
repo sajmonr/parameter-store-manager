@@ -1,20 +1,24 @@
 import { Flex } from 'antd';
 import type { StructureEnvironment } from '../../../../shared/structure';
+import type { ResizableWidth } from '../../../hooks/useResizableWidth';
 import { cx } from '../../../utils/classNames';
+import ColumnResizeHandle from '../../common/ColumnResizeHandle';
 import EnvironmentLabel from '../../common/EnvironmentLabel';
 import styles from '../CompareGrid.module.css';
 
-// The column headers: the key column, then each environment with how many
-// of the keys it has.
+// The column headers: the key column, resized by dragging its edge, then
+// each environment with how many of the keys it has.
 const CompareHeaderRow = ({
   environments,
   counts,
-  ready
+  ready,
+  keyWidth
 }: {
   environments: StructureEnvironment[];
   counts: number[];
   // Until every name is listed, the counts are placeholders.
   ready: boolean;
+  keyWidth: ResizableWidth;
 }) => (
   <div role="row" className={cx(styles.row, styles.headerRow)}>
     <Flex
@@ -24,6 +28,11 @@ const CompareHeaderRow = ({
       className={styles.keyCell}
     >
       Key
+      <ColumnResizeHandle
+        width={keyWidth.width}
+        onResize={keyWidth.setWidth}
+        onReset={keyWidth.reset}
+      />
     </Flex>
     {environments.map(({ segment, color }, index) => (
       <Flex

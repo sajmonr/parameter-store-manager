@@ -1,0 +1,30 @@
+/* Over the header's right edge, the full height of the header. A custom
+   handle: antd has no resizable columns outside Splitter, which can't
+   resize a Table or grid column. */
+.handle {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  width: var(--column-resize-handle-width);
+  cursor: col-resize;
+  touch-action: none;
+}
+
+/* A line on the column's edge while hovered or dragged. */
+.handle::after {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 2px;
+  content: '';
+  background: transparent;
+  transition: background-color var(--ant-motion-duration-mid);
+}
+
+.handle:hover::after,
+.dragging::after {
+  background: var(--ant-color-primary);
+}

@@ -11,13 +11,9 @@ import { registerEndpoints } from './endpoints';
 import { availableSettings, getSetting, onSettingsChange } from './settings';
 import { isFakeSource } from './source';
 import { sendEvent } from './events';
-import {
-  WINDOW_HEIGHT,
-  WINDOW_MIN_HEIGHT,
-  WINDOW_MIN_WIDTH,
-  WINDOW_WIDTH
-} from '../shared/layout';
+import { WINDOW_MIN_HEIGHT, WINDOW_MIN_WIDTH } from '../shared/layout';
 import { WINDOW_BACKGROUND } from '../shared/windowBackground';
+import { loadWindowState, rememberWindowState } from './windowState';
 
 const isDebug = !app.isPackaged || process.env.DEBUG_PROD === 'true';
 // Set by electron-vite while `npm run dev` is running.
@@ -49,13 +45,13 @@ const windowBackground = () =>
   WINDOW_BACKGROUND[nativeTheme.shouldUseDarkColors ? 'dark' : 'light'];
 
 const createWindow = () => {
+  const { maximized, ...bounds } = loadWindowState();
   const win = new BrowserWindow({
     show: false,
     title: isFakeSource()
       ? 'Parameter Store Manager — FAKE'
       : 'Parameter Store Manager',
-    width: WINDOW_WIDTH,
-    height: WINDOW_HEIGHT,
+    ...bounds,
     minWidth: WINDOW_MIN_WIDTH,
     minHeight: WINDOW_MIN_HEIGHT,
     backgroundColor: windowBackground(),
@@ -68,6 +64,7 @@ const createWindow = () => {
   });
 
   mainWindow = win;
+  rememberWindowState(win);
 
   // The page's <title> would replace the FAKE marker.
   if (isFakeSource()) {
@@ -87,6 +84,8 @@ const createWindow = () => {
     if (process.env.START_MINIMIZED) {
       win.minimize();
     } else {
+      // Not before: on Windows maximize() shows the window at once.
+      if (maximized) win.maximize();
       win.show();
       win.focus();
     }

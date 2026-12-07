@@ -11,6 +11,7 @@ import {
   emptyReasonOf,
   filterKeys,
   isFolderRow,
+  revealableNames,
   rowHas
 } from './compare';
 import type { LocationContext, ServiceLocation } from './location';
@@ -254,5 +255,42 @@ describe('rowHas', () => {
     expect(rowHas(same, '/staging/compass/Same')).toBe(true);
     expect(rowHas(same, '/qa/compass/Same')).toBe(false);
     expect(rowHas(same, null)).toBe(false);
+  });
+});
+
+describe('revealableNames', () => {
+  it('lists the SecureStrings whose value loaded', () => {
+    const keys = byKey(
+      compare(
+        compass(),
+        [
+          makeParameter('/development/compass/Secret', {
+            Value: 'a',
+            Type: 'SecureString'
+          }),
+          makeParameter('/staging/compass/Secret', {
+            Value: undefined,
+            Type: 'SecureString'
+          }),
+          makeParameter('/production/compass/Secret', {
+            Value: 'b',
+            Type: 'SecureString'
+          }),
+          makeParameter('/development/compass/Locked', {
+            Value: undefined,
+            Type: 'SecureString'
+          }),
+          makeParameter('/development/compass/Plain', { Value: 'x' })
+        ],
+        everything,
+        ctx
+      )
+    );
+    expect(revealableNames(keys.Secret!)).toEqual([
+      '/development/compass/Secret',
+      '/production/compass/Secret'
+    ]);
+    expect(revealableNames(keys.Locked!)).toEqual([]);
+    expect(revealableNames(keys.Plain!)).toEqual([]);
   });
 });

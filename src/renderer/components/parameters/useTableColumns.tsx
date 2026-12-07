@@ -1,13 +1,12 @@
 import { useMemo } from 'react';
 import type { TableColumnsType } from 'antd';
+import type { ResizableWidth } from '../../hooks/useResizableWidth';
 import { isSecure } from '../../../shared/parameterTypes';
 import { uiActions } from '../../state/ui';
-import {
-  TABLE_CHECKBOX_COLUMN_WIDTH,
-  TABLE_LOCK_COLUMN_WIDTH
-} from '../../utils/layout';
+import { TABLE_LOCK_COLUMN_WIDTH } from '../../utils/layout';
 import { isGroupRow } from '../../utils/tableRows';
 import type { TableRow } from '../../utils/tableRows';
+import ColumnResizeHandle from '../common/ColumnResizeHandle';
 import SecureLockIcon from '../common/SecureLockIcon';
 import GroupHeader from './GroupHeader';
 import NameCell from './NameCell';
@@ -21,15 +20,15 @@ const hideInGroupRow = (row: TableRow) => ({
   colSpan: isGroupRow(row) ? 0 : 1
 });
 
-// The name, value and padlock columns. The name takes 45% of what the fixed
-// columns leave of `width`.
+// The name, value and padlock columns. The name is `nameWidth.width` wide,
+// resized by dragging its header's edge.
 const useTableColumns = ({
-  width,
+  nameWidth: { width: nameWidth, setWidth, reset },
   nameTitle,
   selectedName,
   revealed
 }: {
-  width: number;
+  nameWidth: ResizableWidth;
   nameTitle: string;
   selectedName: string | null;
   revealed: ReadonlySet<string>;
@@ -37,11 +36,18 @@ const useTableColumns = ({
   useMemo<TableColumnsType<TableRow>>(
     () => [
       {
-        title: nameTitle,
-        key: 'name',
-        width: Math.round(
-          (width - TABLE_CHECKBOX_COLUMN_WIDTH - TABLE_LOCK_COLUMN_WIDTH) * 0.45
+        title: (
+          <>
+            {nameTitle}
+            <ColumnResizeHandle
+              width={nameWidth}
+              onResize={setWidth}
+              onReset={reset}
+            />
+          </>
         ),
+        key: 'name',
+        width: nameWidth,
         onCell: spanGroupRow(3),
         render: (_, row) =>
           isGroupRow(row) ? (
@@ -72,7 +78,7 @@ const useTableColumns = ({
           !isGroupRow(parameter) && isSecure(parameter) && <SecureLockIcon />
       }
     ],
-    [width, selectedName, revealed, nameTitle]
+    [nameWidth, setWidth, reset, selectedName, revealed, nameTitle]
   );
 
 export default useTableColumns;
