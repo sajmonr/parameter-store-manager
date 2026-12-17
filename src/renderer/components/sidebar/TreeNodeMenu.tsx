@@ -24,8 +24,9 @@ interface TreeNodeMenuProps {
 }
 
 // A sidebar node's right-click menu, at the cursor: its path, and deleting
-// its tree. A Services node's tree is in every environment, so its path has
-// a wildcard environment and the dialog lists the environments.
+// its tree. A Services node's tree is in every environment, so it shows its
+// folder within the service (or the service's name) and the dialog lists the
+// environments.
 const TreeNodeMenu = ({
   location,
   label,
@@ -58,12 +59,15 @@ const TreeNodeMenu = ({
           {
             type: 'group',
             key: 'path',
+            // Faint, and set off by a divider, so it reads as the menu's
+            // title rather than an action.
             label: (
-              <Mono size="small" className={styles.menuPath}>
+              <Mono size="small" type="secondary" className={styles.menuPath}>
                 {path}
               </Mono>
             )
           },
+          { type: 'divider' },
           {
             key: 'delete',
             danger: true,

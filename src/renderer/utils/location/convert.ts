@@ -2,7 +2,6 @@
 import type { ParameterView } from '../../../shared/structure';
 import { folderLabel, folderOf, foldersOf, rootFolder } from '../paths';
 import { findEnvironment, findService, parse, pathOf } from '../structure';
-import { ANY_ENVIRONMENT } from '../labels';
 import {
   ALL_PARAMETERS,
   isOtherLocation,
@@ -105,18 +104,11 @@ export const pathFolderOf = (location: Location, ctx: LocationContext) => {
   return scopeOf(env, service, folder, ctx);
 };
 
-// The path a sidebar node's menu shows. A Services node stands for every
-// environment, so its environment segment is a wildcard.
+// The path a sidebar node's menu shows, or '' to show its label. A Services
+// node stands for every environment, so it shows its folder within the
+// service, without the environment and service: '' for the service itself.
 export const treePathOf = (location: Location, ctx: LocationContext) =>
-  isServiceLocation(location) && location.service
-    ? pathOf(
-        ANY_ENVIRONMENT,
-        location.service,
-        location.folder,
-        ctx.structure,
-        ctx.delimiter
-      )
-    : pathFolderOf(location, ctx);
+  isServiceLocation(location) ? location.folder : pathFolderOf(location, ctx);
 
 // The same place in another view.
 export const convert = (

@@ -249,16 +249,15 @@ describe('deleting a tree from the sidebar', () => {
     await screen.findByText('Port');
 
     const menu = await openMenu('compass');
-    expect(menu).toHaveTextContent('/*/compass/');
+    expect(menu).toHaveTextContent('compass');
+    expect(menu).not.toHaveTextContent('/');
     const item = within(menu).getByRole('menuitem', { name: /Delete tree/ });
     // The same total as the node.
     expect(item).toHaveTextContent('Delete tree4');
     await user.click(item);
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent(
-      'Delete /*/compass/ and everything in it?'
-    );
+    expect(dialog).toHaveTextContent('Delete compass and everything in it?');
     expect(dialog).toHaveTextContent('In 2 environments:developmentstaging');
     expect(dialog).toHaveTextContent('/staging/compass/AppServer/Port');
     await user.click(
@@ -282,15 +281,14 @@ describe('deleting a tree from the sidebar', () => {
     await user.type(screen.getByLabelText('Search parameters'), 'Title');
 
     const menu = await openMenu('AppServer');
-    expect(menu).toHaveTextContent('/*/compass/AppServer/');
+    expect(menu).toHaveTextContent('AppServer/');
+    expect(menu).not.toHaveTextContent('compass');
     const item = within(menu).getByRole('menuitem', { name: /Delete tree/ });
     expect(item).toHaveTextContent('Delete tree1');
     await user.click(item);
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent(
-      'Delete the matches in /*/compass/AppServer/?'
-    );
+    expect(dialog).toHaveTextContent('Delete the matches in AppServer/?');
     await user.click(
       within(dialog).getByRole('button', { name: 'Delete 1 parameter' })
     );

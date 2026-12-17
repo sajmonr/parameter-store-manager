@@ -641,11 +641,11 @@ describe('sidebar node trees', () => {
     ]);
   });
 
-  it('shows a wildcard environment for a Services node, in layout order', () => {
-    expect(treePathOf(compassDev('AppServer/'), ctx)).toBe(
-      '/*/compass/AppServer/'
-    );
-    expect(treePathOf(compassDev(), svcFirst)).toBe('/compass/*/');
+  it('shows a Services node without its environment and service', () => {
+    expect(treePathOf(compassDev('AppServer/'), ctx)).toBe('AppServer/');
+    expect(treePathOf(compassDev('AppServer/'), svcFirst)).toBe('AppServer/');
+    // The service itself shows its label.
+    expect(treePathOf(compassDev(), ctx)).toBe('');
     expect(treePathOf(devEnv('compass'), ctx)).toBe('/development/compass/');
   });
 });
