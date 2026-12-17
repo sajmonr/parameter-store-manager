@@ -29,16 +29,15 @@ const summary = (node: SidebarNode): unknown => [
 ];
 
 describe('buildServicesTree', () => {
-  it('builds each service from the keys of all its environments', () => {
+  it('counts each service and folder in all its environments', () => {
     const tree = buildServicesTree(names, ctx, null, false);
     expect(tree.services.map(summary)).toEqual([
-      // Counted in development, the first environment.
       [
         'compass',
-        2,
+        4,
         [
-          ['AppServer', 1],
-          ['Workers', 0]
+          ['AppServer', 2],
+          ['Workers', 1]
         ]
       ],
       ['billing', 0]
@@ -50,40 +49,34 @@ describe('buildServicesTree', () => {
     ]);
   });
 
-  it('counts in the preferred environment where the service is in it', () => {
+  it('opens on the preferred environment where the service is in it', () => {
     const tree = buildServicesTree(names, ctx, 'staging', false);
-    expect(tree.services.map(summary)[0]).toEqual([
-      'compass',
-      2,
-      [
-        ['AppServer', 1],
-        ['Workers', 1]
-      ]
-    ]);
     expect(tree.services[0]!.location).toEqual({
       view: 'services',
       service: 'compass',
       env: 'staging',
       folder: ''
     });
+    expect(tree.services[0]!.count).toBe(4);
   });
 
-  it('counts the selected service in the environment shown', () => {
-    const tree = buildServicesTree(names, ctx, 'staging', false, {
-      service: 'compass',
-      env: 'development'
-    });
-    expect(tree.services.map(summary)[0]).toEqual([
-      'compass',
-      2,
-      [
-        ['AppServer', 1],
-        ['Workers', 0]
-      ]
-    ]);
+  it('opens the selected service on the environment shown, counting all', () => {
+    const active = { service: 'compass', env: 'development' };
+    const tree = buildServicesTree(names, ctx, 'staging', false, active);
+    expect(tree.services.map(summary)).toEqual(
+      buildServicesTree(names, ctx, 'staging', false).services.map(summary)
+    );
     expect(tree.services[0]!.children[0]!.location).toMatchObject({
       env: 'development'
     });
+  });
+
+  it('counts search matches in all environments', () => {
+    const matches = names.filter(name => name.includes('Port'));
+    const tree = buildServicesTree(matches, ctx, null, true);
+    expect(tree.services.map(summary)).toEqual([
+      ['compass', 2, [['AppServer', 2]]]
+    ]);
   });
 
   it('leaves out what has no matches while searching', () => {

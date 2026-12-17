@@ -50,6 +50,11 @@ export interface DeleteRequest {
   kind: 'selection' | 'tree' | 'parameter';
   label: string;
   names: string[];
+  // The environments the names are in, when the request spans several and
+  // the dialog should say so: a Services node's tree.
+  environments?: string[];
+  // A tree's names are only the search matches in it.
+  filtered?: boolean;
 }
 
 export interface Checked {

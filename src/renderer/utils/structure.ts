@@ -88,6 +88,21 @@ export const parse = (
   return found?.enabled ? found.match : null;
 };
 
+// The configured environments, in order, that at least one of `names` is
+// in. Names under Other paths count for none.
+export const environmentsOfNames = (
+  names: readonly string[],
+  structure: Structure,
+  delimiter: string
+) => {
+  const found = new Set(
+    names.map(name => parse(name, structure, delimiter)?.env)
+  );
+  return structure.environments
+    .map(e => e.segment)
+    .filter(segment => found.has(segment));
+};
+
 // The name of `key` in that service and environment; the inverse of parse.
 // A folder key ('AppServer/' or '') gives that folder's path.
 export const pathOf = (

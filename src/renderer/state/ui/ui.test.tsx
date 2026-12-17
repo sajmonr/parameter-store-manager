@@ -202,7 +202,7 @@ describe('ui state in the Services view', () => {
     expect(getLocation()).toEqual(compass('staging'));
   });
 
-  it('counts and opens folders in the environment shown after coming back from Paths', () => {
+  it('opens folders in the environment shown after coming back from Paths', () => {
     const { result } = renderHook(() => useServicesTree(), {
       wrapper: createWrapper(
         createTestState({
@@ -222,11 +222,31 @@ describe('ui state in the Services view', () => {
     expect(ui().lastEnv).toBe('development');
 
     const [compassNode] = result.current.services;
-    expect(compassNode!.count).toBe(2);
     const app = compassNode!.children.find(f => f.label === 'App')!;
-    expect(app.count).toBe(1);
     act(() => uiActions.setLocation(app.location));
     expect(getLocation()).toEqual(compass('development', 'App/'));
+  });
+
+  it('counts services in every environment, whichever is shown', () => {
+    const { result } = renderHook(() => useServicesTree(), {
+      wrapper: createWrapper(
+        createTestState({
+          parameters: grouped.map(n => makeParameter(n)),
+          settings: { structure }
+        })
+      )
+    });
+    const counts = () =>
+      result.current.services.map(s => [
+        s.label,
+        s.count,
+        s.children.map(f => [f.label, f.count])
+      ]);
+    act(() => uiActions.setLocation(compass('development')));
+    const before = counts();
+    expect(before[0]).toEqual(['compass', 3, [['App', 2]]]);
+    act(() => uiActions.setEnv('staging'));
+    expect(counts()).toEqual(before);
   });
 
   it('switches to Paths and back at the same place', () => {

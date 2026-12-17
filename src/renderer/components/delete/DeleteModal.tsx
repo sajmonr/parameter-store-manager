@@ -1,22 +1,35 @@
 import { App, Flex, Modal, Typography } from 'antd';
 import { ExclamationCircleFilled } from '@ant-design/icons';
 import { useDeleteParameters } from '../../state/parameters';
-import { usePathDelimiter, useSettingsStore } from '../../state/settings';
+import {
+  useLocationContext,
+  usePathDelimiter,
+  useSettingsStore
+} from '../../state/settings';
 import { uiActions, useUiStore } from '../../state/ui';
 import type { DeleteRequest } from '../../state/ui';
 import { useCheckContext } from '../../state/views';
 import { describeError } from '../../utils/awsErrors';
 import { leafOf } from '../../utils/paths';
 import { plural } from '../../utils/plural';
+import { environmentColor } from '../../utils/structure';
+import EnvironmentLabel from '../common/EnvironmentLabel';
 import useEscape from '../../hooks/useEscape';
 import Mono from '../common/Mono';
 import styles from './DeleteModal.module.css';
 import { notifyError } from '../../utils/notify';
 import useRetainWhileClosing from '../../hooks/useRetainWhileClosing';
 
-const titleOf = ({ kind, label, names }: DeleteRequest, delimiter: string) => {
+const titleOf = (
+  { kind, label, names, filtered }: DeleteRequest,
+  delimiter: string
+) => {
   if (kind === 'tree') {
-    return (
+    return filtered ? (
+      <>
+        Delete the matches in <Mono>{label}</Mono>?
+      </>
+    ) : (
       <>
         Delete <Mono>{label}</Mono> and everything in it?
       </>
@@ -42,6 +55,25 @@ const NameList = ({ names }: { names: string[] }) => (
     ))}
   </ul>
 );
+
+// The environments a delete reaches, each with its colour.
+const EnvironmentList = ({ environments }: { environments: string[] }) => {
+  const { structure } = useLocationContext();
+  return (
+    <Typography.Paragraph>
+      <Flex wrap gap="small" align="center">
+        In {plural(environments.length, 'environment')}:
+        {environments.map(env => (
+          <EnvironmentLabel
+            key={env}
+            color={environmentColor(structure, env)}
+            name={<Typography.Text strong>{env}</Typography.Text>}
+          />
+        ))}
+      </Flex>
+    </Typography.Paragraph>
+  );
+};
 
 // The one confirmation for deleting checked rows, a sidebar tree or the open
 // parameter (see uiActions.requestDelete).
@@ -110,6 +142,9 @@ const DeleteModal = () => {
         The following parameters will be permanently deleted from {region}. This
         can&apos;t be undone.
       </Typography.Paragraph>
+      {shown?.environments?.length ? (
+        <EnvironmentList environments={shown.environments} />
+      ) : null}
       {shown && <NameList names={shown.names} />}
     </Modal>
   );

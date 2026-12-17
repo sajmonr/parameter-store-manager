@@ -27,6 +27,9 @@ export const KMS_KEY_LABEL = 'KMS key';
 
 export const DESCRIPTION_PLACEHOLDER = 'What reads this value?';
 
+// The environment segment of a path that stands for every environment.
+export const ANY_ENVIRONMENT = '*';
+
 // A count that isn't known until the parameters load.
 export const COUNT_PLACEHOLDER = '–';
 

@@ -10,8 +10,8 @@ import styles from './FolderTree.module.css';
 import { OTHER_PATHS_LABEL, VIEW_LABELS } from '../../utils/labels';
 import { cx } from '../../utils/classNames';
 
-// The Services view: each service with its folders, counted in the
-// environment it opens on, then the names that don't fit the structure.
+// The Services view: each service with its folders, counted in every
+// environment, then the names that don't fit the structure.
 const ServicesTree = () => {
   const tree = useServicesTree();
   const location = useLocation();

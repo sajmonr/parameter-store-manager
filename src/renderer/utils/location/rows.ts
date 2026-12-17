@@ -9,7 +9,7 @@ import {
   isServiceLocation,
   isWholeEnvironment
 } from './types';
-import type { Location, LocationContext } from './types';
+import type { Location, LocationContext, ServiceLocation } from './types';
 
 // Whether the table at `location` lists the parameter `name`.
 export const contains = (
@@ -105,6 +105,17 @@ export const locationInEnv = (
   return locationOf(name, location.view, ctx);
 };
 
+// Whether `name` is at the service and folder of a Services location in any
+// of the service's environments, not only the location's.
+const inAnyEnvironment = (
+  location: ServiceLocation,
+  name: string,
+  ctx: LocationContext
+) => {
+  const match = parse(name, ctx.structure, ctx.delimiter);
+  return !!match && contains({ ...location, env: match.env }, name, ctx);
+};
+
 // Whether the main area lists `name` at `location`. Comparing, it lists the
 // service's keys in each of its environments, not only the location's.
 export const mainAreaLists = (
@@ -112,10 +123,19 @@ export const mainAreaLists = (
   name: string,
   ctx: LocationContext,
   comparing: boolean
-) => {
-  if (comparing && isServiceLocation(location)) {
-    const match = parse(name, ctx.structure, ctx.delimiter);
-    return !!match && contains({ ...location, env: match.env }, name, ctx);
-  }
-  return contains(location, name, ctx);
-};
+) =>
+  comparing && isServiceLocation(location)
+    ? inAnyEnvironment(location, name, ctx)
+    : contains(location, name, ctx);
+
+// The parameters under the sidebar node that goes to `location`. A Services
+// node stands for its service or folder in every environment, so it holds
+// their keys in all of them; its environment is only where it opens.
+export const treeRowsFor = <T extends { Name: string }>(
+  location: Location,
+  parameters: T[],
+  ctx: LocationContext
+) =>
+  isServiceLocation(location)
+    ? parameters.filter(p => inAnyEnvironment(location, p.Name, ctx))
+    : rowsFor(location, parameters, ctx);

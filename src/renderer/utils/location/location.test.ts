@@ -15,6 +15,8 @@ import {
   rowsFor,
   serviceNodeKey,
   treeKeyOf,
+  treePathOf,
+  treeRowsFor,
   treeKeysTo,
   validate
 } from '.';
@@ -615,6 +617,36 @@ describe('mainAreaLists', () => {
     expect(mainAreaLists(compassDev(), staging, ctx, false)).toBe(false);
     expect(mainAreaLists(compassDev(), staging, ctx, true)).toBe(true);
     expect(mainAreaLists(compassDev(), '/random/thing', ctx, true)).toBe(false);
+  });
+});
+
+describe('sidebar node trees', () => {
+  const treeNames = (location: Location) =>
+    treeRowsFor(location, rows, ctx).map(r => r.Name);
+
+  it("holds a Services node's keys in every environment of the service", () => {
+    expect(treeNames(compassDev('AppServer/'))).toEqual([
+      '/development/compass/AppServer/Dashboard/Title',
+      '/development/compass/AppServer/Port',
+      '/staging/compass/AppServer/Port'
+    ]);
+    // Compass isn't in production, so that name is under Other paths.
+    expect(treeNames(compassDev())).not.toContain('/production/compass/Flag');
+  });
+
+  it('holds what the table lists elsewhere', () => {
+    expect(treeNames(devEnv('compass'))).toEqual(namesAt(devEnv('compass')));
+    expect(treeNames({ view: 'paths', scope: '/random/' })).toEqual([
+      '/random/thing'
+    ]);
+  });
+
+  it('shows a wildcard environment for a Services node, in layout order', () => {
+    expect(treePathOf(compassDev('AppServer/'), ctx)).toBe(
+      '/*/compass/AppServer/'
+    );
+    expect(treePathOf(compassDev(), svcFirst)).toBe('/compass/*/');
+    expect(treePathOf(devEnv('compass'), ctx)).toBe('/development/compass/');
   });
 });
 
