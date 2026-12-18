@@ -11,8 +11,9 @@ import { useLocationContext, usePathDelimiter } from '../settings';
 import { useUiStore } from '../ui';
 import { useLocation, useMatchedParameters, useMatcher } from './location';
 
-// The Services view's sidebar. The selected service is counted in the
-// environment on screen, the others in the one each would open on.
+// The Services view's sidebar, counted across every environment. The
+// selected service opens on the environment on screen, the others on the
+// one picked last when they're in it.
 export const useServicesTree = () => {
   const matched = useMatchedParameters();
   const { query } = useMatcher();

@@ -36,7 +36,7 @@ const withIcons = (nodes: SidebarNode[]): GroupTreeNode[] =>
 
 // One group of a grouped view's sidebar. Clicking a node goes there; the
 // caret only expands or collapses it. Right-clicking offers to delete its
-// tree, as the node shows it (a service in its current environment).
+// tree, as the node shows it (a Services node in every environment).
 const SidebarGroup = ({
   title,
   nodes,

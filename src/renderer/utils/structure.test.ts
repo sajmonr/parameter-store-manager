@@ -7,6 +7,7 @@ import {
   environmentColor,
   environmentColorOf,
   environmentsOf,
+  environmentsOfNames,
   findService,
   layoutPattern,
   parse,
@@ -235,6 +236,24 @@ describe('service and environment lookups', () => {
       structure.environments.find(e => e.segment === 'development')!.color
     );
     expect(environmentColor(structure, 'missing')).toBeNull();
+  });
+});
+
+describe('environmentsOfNames', () => {
+  it('lists the environments the names are in, in configured order', () => {
+    expect(
+      environmentsOfNames(
+        [
+          '/staging/compass/A',
+          '/development/compass/B',
+          '/staging/compass/C',
+          '/production/assessment/D',
+          '/random/E'
+        ],
+        structure,
+        '/'
+      )
+    ).toEqual(['development', 'staging']);
   });
 });
 

@@ -2,7 +2,13 @@
 import type { ParameterView } from '../../../shared/structure';
 import { folderLabel, folderOf, foldersOf, rootFolder } from '../paths';
 import { findEnvironment, findService, parse, pathOf } from '../structure';
-import { ALL_PARAMETERS, isOtherLocation, otherPaths, placeIn } from './types';
+import {
+  ALL_PARAMETERS,
+  isOtherLocation,
+  isServiceLocation,
+  otherPaths,
+  placeIn
+} from './types';
 import type {
   GroupedView,
   Location,
@@ -97,6 +103,12 @@ export const pathFolderOf = (location: Location, ctx: LocationContext) => {
   const { env, service, folder } = location;
   return scopeOf(env, service, folder, ctx);
 };
+
+// The path a sidebar node's menu shows, or '' to show its label. A Services
+// node stands for every environment, so it shows its folder within the
+// service, without the environment and service: '' for the service itself.
+export const treePathOf = (location: Location, ctx: LocationContext) =>
+  isServiceLocation(location) ? location.folder : pathFolderOf(location, ctx);
 
 // The same place in another view.
 export const convert = (

@@ -4,6 +4,7 @@ import {
   pathFolderOf,
   relativeFolder,
   rowsFor,
+  treeRowsFor,
   validate
 } from '../../utils/location';
 import type { Location } from '../../utils/location';
@@ -62,15 +63,16 @@ export const useVisibleParameters = () => {
   );
 };
 
-// The names of every loaded parameter at a location, ignoring the search:
-// what deleting a sidebar node's tree deletes.
+// The names of the parameters that match the search under the sidebar node
+// that goes to a location: what its count shows and deleting its tree
+// deletes. A Services node's are in every environment (see treeRowsFor).
 export const useTreeNames = () => {
-  const { parameters } = useParameters();
+  const matched = useMatchedParameters();
   const context = useLocationContext();
   return useCallback(
     (location: Location) =>
-      rowsFor(location, parameters, context).map(p => p.Name),
-    [parameters, context]
+      treeRowsFor(location, matched, context).map(p => p.Name),
+    [matched, context]
   );
 };
 

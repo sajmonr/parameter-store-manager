@@ -4,7 +4,9 @@ import { Dropdown, Flex } from 'antd';
 import { DeleteOutlined } from '@ant-design/icons';
 import { useLocationContext } from '../../state/settings';
 import { uiActions } from '../../state/ui';
-import { pathFolderOf } from '../../utils/location';
+import { useMatcher } from '../../state/views';
+import { isServiceLocation, treePathOf } from '../../utils/location';
+import { environmentsOfNames } from '../../utils/structure';
 import type { Location } from '../../utils/location';
 import useEscape from '../../hooks/useEscape';
 import Mono from '../common/Mono';
@@ -22,7 +24,9 @@ interface TreeNodeMenuProps {
 }
 
 // A sidebar node's right-click menu, at the cursor: its path, and deleting
-// its tree.
+// its tree. A Services node's tree is in every environment, so it shows its
+// folder within the service (or the service's name) and the dialog lists the
+// environments.
 const TreeNodeMenu = ({
   location,
   label,
@@ -30,11 +34,12 @@ const TreeNodeMenu = ({
   children
 }: TreeNodeMenuProps) => {
   const context = useLocationContext();
+  const { query } = useMatcher();
   const [open, setOpen] = useState(false);
   // Esc closes the menu, not the pane behind it.
   useEscape(() => setOpen(false), open);
 
-  const path = pathFolderOf(location, context) || label;
+  const path = treePathOf(location, context) || label;
   // Counted only while open: a tree has many nodes.
   const names = open ? treeNames(location) : [];
 
@@ -54,12 +59,15 @@ const TreeNodeMenu = ({
           {
             type: 'group',
             key: 'path',
+            // Faint, and set off by a divider, so it reads as the menu's
+            // title rather than an action.
             label: (
-              <Mono size="small" className={styles.menuPath}>
+              <Mono size="small" type="secondary" className={styles.menuPath}>
                 {path}
               </Mono>
             )
           },
+          { type: 'divider' },
           {
             key: 'delete',
             danger: true,
@@ -75,7 +83,19 @@ const TreeNodeMenu = ({
         ],
         onClick: () => {
           setOpen(false);
-          uiActions.requestDelete({ kind: 'tree', label: path, names });
+          uiActions.requestDelete({
+            kind: 'tree',
+            label: path,
+            names,
+            filtered: !!query,
+            ...(isServiceLocation(location) && {
+              environments: environmentsOfNames(
+                names,
+                context.structure,
+                context.delimiter
+              )
+            })
+          });
         }
       }}
     >

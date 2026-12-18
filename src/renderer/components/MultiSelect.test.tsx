@@ -242,44 +242,60 @@ describe('deleting a tree from the sidebar', () => {
     return screen.findByRole('menu');
   };
 
-  it('deletes a service in the environment it shows only', async () => {
+  it('deletes a service in every environment it is in', async () => {
     const user = userEvent.setup();
     serveDeletes();
     renderApp();
     await screen.findByText('Port');
 
     const menu = await openMenu('compass');
-    expect(menu).toHaveTextContent('/development/compass/');
+    expect(menu).toHaveTextContent('compass');
+    expect(menu).not.toHaveTextContent('/');
     const item = within(menu).getByRole('menuitem', { name: /Delete tree/ });
-    expect(item).toHaveTextContent('Delete tree3');
+    // The same total as the node.
+    expect(item).toHaveTextContent('Delete tree4');
     await user.click(item);
 
     const dialog = await screen.findByRole('dialog');
-    expect(dialog).toHaveTextContent(
-      'Delete /development/compass/ and everything in it?'
-    );
-    expect(dialog).not.toHaveTextContent('/staging/');
+    expect(dialog).toHaveTextContent('Delete compass and everything in it?');
+    expect(dialog).toHaveTextContent('In 2 environments:developmentstaging');
+    expect(dialog).toHaveTextContent('/staging/compass/AppServer/Port');
     await user.click(
-      within(dialog).getByRole('button', { name: 'Delete 3 parameters' })
+      within(dialog).getByRole('button', { name: 'Delete 4 parameters' })
     );
 
-    expect(await screen.findByText('Deleted 3 parameters')).toBeInTheDocument();
-    // The staging key is left, and the sidebar count follows.
-    const envTabs = screen.getByLabelText('Environment');
-    await user.click(within(envTabs).getByText('staging'));
-    expect(rowNames()).toEqual(['/staging/compass/AppServer/Port']);
+    expect(await screen.findByText('Deleted 4 parameters')).toBeInTheDocument();
+    expect(api.parametersService.delete).toHaveBeenCalledWith([
+      '/development/compass/AppServer/Port',
+      '/development/compass/AppServer/Title',
+      '/development/compass/Flag',
+      '/staging/compass/AppServer/Port'
+    ]);
   });
 
-  it('counts every loaded parameter, not only the matches', async () => {
+  it('deletes only the matches while searching, as the node counts them', async () => {
     const user = userEvent.setup();
+    serveDeletes();
     renderApp();
     await screen.findByText('Port');
     await user.type(screen.getByLabelText('Search parameters'), 'Title');
 
     const menu = await openMenu('AppServer');
-    expect(
-      within(menu).getByRole('menuitem', { name: /Delete tree/ })
-    ).toHaveTextContent('Delete tree2');
+    expect(menu).toHaveTextContent('AppServer/');
+    expect(menu).not.toHaveTextContent('compass');
+    const item = within(menu).getByRole('menuitem', { name: /Delete tree/ });
+    expect(item).toHaveTextContent('Delete tree1');
+    await user.click(item);
+
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent('Delete the matches in AppServer/?');
+    await user.click(
+      within(dialog).getByRole('button', { name: 'Delete 1 parameter' })
+    );
+    expect(await screen.findByText('Deleted 1 parameter')).toBeInTheDocument();
+    expect(api.parametersService.delete).toHaveBeenCalledWith([
+      '/development/compass/AppServer/Title'
+    ]);
   });
 
   it('deletes a folder in the Paths tree while grouping is off', async () => {

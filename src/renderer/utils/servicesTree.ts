@@ -1,7 +1,7 @@
 // The grouped views' sidebars. Services: each service with the folders of
 // its keys. Environments: each environment with its services and their
 // folders. Both end with Other paths and its folders.
-import { buildFolderTree, foldersOf } from './paths';
+import { buildFolderTree } from './paths';
 import type { FolderNode } from './paths';
 import { envFor } from './structure';
 import { environmentNodeKey, otherNodeKey, serviceNodeKey } from './location';
@@ -29,16 +29,6 @@ export interface ServicesTree {
   // Every node with children, for expanding all of them.
   keys: string[];
 }
-
-const countFolders = (keys: string[], delimiter: string) => {
-  const counts = new Map<string, number>();
-  keys.forEach(key =>
-    foldersOf(key, delimiter).forEach(folder =>
-      counts.set(folder, (counts.get(folder) ?? 0) + 1)
-    )
-  );
-  return counts;
-};
 
 const toNodes = (
   folders: FolderNode[],
@@ -102,62 +92,50 @@ const otherPathsNode = (
   );
 };
 
-interface ServiceKeys {
-  // The keys in every environment, for the folders.
-  all: string[];
-  // The keys in the environment the service is counted in.
-  inEnv: string[];
-}
-
-// The keys of each service, and the names under Other paths. `envs` is the
-// environment each service is counted in.
+// The keys of each service in all its environments, and the names under
+// Other paths.
 const bucketByService = (
   names: readonly string[],
-  { structure, delimiter }: LocationContext,
-  envs: ReadonlyMap<string, string>
+  { structure, delimiter }: LocationContext
 ) => {
-  const keys = new Map<string, ServiceKeys>(
-    structure.services.map(s => [s.segment, { all: [], inEnv: [] }])
+  const keys = new Map<string, string[]>(
+    structure.services.map(s => [s.segment, []])
   );
   const other: string[] = [];
   names.forEach(name => {
     const match = parse(name, structure, delimiter);
-    const service = match && keys.get(match.service);
-    if (!match || !service) {
-      other.push(name);
-      return;
-    }
-    service.all.push(match.key);
-    if (match.env === envs.get(match.service)) service.inEnv.push(match.key);
+    const serviceKeys = match && keys.get(match.service);
+    if (!match || !serviceKeys) other.push(name);
+    else serviceKeys.push(match.key);
   });
   return { keys, other };
 };
 
-// A service in the Services view, counted in `env`.
+// A service in the Services view, counted in all its environments. `env` is
+// only where selecting it goes.
 const serviceNode = (
   service: string,
   env: string,
-  { all, inEnv }: ServiceKeys,
+  keys: string[],
   delimiter: string,
   node: MakeNode
 ) => {
-  const counts = countFolders(inEnv, delimiter);
   const location = (folder: string): Location => ({
     view: 'services',
     service,
     env,
     folder
   });
-  const children = folderNodes(all, delimiter, node, folder => ({
+  const children = folderNodes(keys, delimiter, node, folder => ({
     key: serviceNodeKey(service, folder.key),
-    count: counts.get(folder.key) ?? 0,
+    count: folder.count,
     location: location(folder.key)
   }));
   return node(
     {
       key: serviceNodeKey(service),
       label: service,
-      count: inEnv.length,
+      count: keys.length,
       kind: 'service',
       location: location('')
     },
@@ -166,11 +144,11 @@ const serviceNode = (
 };
 
 // `names` are the parameters that match the search. A service and its
-// folders are counted in the environment they show: `active`'s for the
-// selected service, and for the others the one they would open on,
-// `preferredEnv` if they're in it. Folders come from the keys in all its
-// environments. While searching, services and Other paths without matches
-// are left out.
+// folders count their keys in every environment, so the counts don't follow
+// the environment on screen. Selecting one goes to an environment: `active`'s
+// for the selected service, and for the others `preferredEnv` if they're in
+// it. While searching, services and Other paths without matches are left
+// out.
 export const buildServicesTree = (
   names: readonly string[],
   ctx: LocationContext,
@@ -179,23 +157,17 @@ export const buildServicesTree = (
   active: { service: string; env: string } | null = null
 ): ServicesTree => {
   const { structure, delimiter } = ctx;
-  const envs = new Map(
-    structure.services.map(s => [
-      s.segment,
-      s.segment === active?.service
-        ? active.env
-        : envFor(s, preferredEnv, structure)
-    ])
-  );
-  const { keys, other } = bucketByService(names, ctx, envs);
+  const { keys, other } = bucketByService(names, ctx);
 
   const { expandable, node } = nodeMaker();
-  const services = structure.services.flatMap(({ segment }) => {
-    const serviceKeys = keys.get(segment)!;
-    if (searching && !serviceKeys.all.length) return [];
-    return [
-      serviceNode(segment, envs.get(segment)!, serviceKeys, delimiter, node)
-    ];
+  const services = structure.services.flatMap(service => {
+    const serviceKeys = keys.get(service.segment)!;
+    if (searching && !serviceKeys.length) return [];
+    const env =
+      service.segment === active?.service
+        ? active.env
+        : envFor(service, preferredEnv, structure);
+    return [serviceNode(service.segment, env, serviceKeys, delimiter, node)];
   });
 
   const otherNode = otherPathsNode(other, 'services', ctx, searching, node);
