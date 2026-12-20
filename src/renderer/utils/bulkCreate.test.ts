@@ -10,6 +10,7 @@ import {
   placePathOf,
   readyTargets,
   rowErrorText,
+  rowFailureText,
   rowTargetsOf,
   withTrailingBlankRow
 } from './bulkCreate';
@@ -222,5 +223,79 @@ describe('footerHintOf', () => {
       '4 keys × 2 environments · ⌘↵ to create'
     );
     expect(footerHintOf(check(4, 0, 0), 1, '⌘↵').text).toBe('⌘↵ to create');
+  });
+});
+
+describe('other layouts and delimiters', () => {
+  const svcFirst: LocationContext = {
+    structure: { ...structure, layout: 'svc-first' },
+    delimiter: '/'
+  };
+  const dotted: LocationContext = { structure, delimiter: '.' };
+
+  it('puts the service first in a service-first layout', () => {
+    const naming = structured('Cache', ['development', 'staging']);
+    expect(rowTargetsOf('Host', naming, svcFirst)).toEqual([
+      '/compass/development/Cache/Host',
+      '/compass/staging/Cache/Host'
+    ]);
+    expect(placePathOf(naming, svcFirst)).toBe('/compass/{environment}/Cache/');
+  });
+
+  it('uses the configured delimiter', () => {
+    const naming = structured('Cache');
+    expect(normalizeFolder('Cache', naming, '.')).toBe('Cache.');
+    expect(normalizeFolder('', pathMode(''), '.')).toBe('');
+    expect(rowTargetsOf('Redis.Host', naming, dotted)).toEqual([
+      'development.compass.Cache.Redis.Host'
+    ]);
+    expect(folderErrorOf(structured('a..b'), '.')).toBe(
+      NAME_ERRORS.emptySegment
+    );
+    const rows = [row('.Host'), row('a b')];
+    const check = checkRows(rows, naming, dotted, NONE, NONE);
+    expect(
+      rows.map(r => rowErrorText(check.rows.get(r.id)!.error!, naming, '.'))
+    ).toEqual([
+      "Keys can't start or end with ..",
+      "Keys can't contain spaces."
+    ]);
+  });
+});
+
+describe('rowFailureText', () => {
+  const names = [
+    '/development/compass/A',
+    '/staging/compass/A',
+    '/production/compass/A'
+  ];
+  const wide: LocationContext = {
+    structure: {
+      ...structure,
+      services: [
+        {
+          segment: 'compass',
+          environments: ['development', 'staging', 'production']
+        }
+      ]
+    },
+    delimiter: '/'
+  };
+
+  it('says which environments failed, grouped by error', () => {
+    const failed = new Map([
+      ['/staging/compass/A', 'AccessDenied: Denied'],
+      ['/production/compass/A', 'AccessDenied: Denied'],
+      ['/development/compass/A', 'ThrottlingException: Slow down']
+    ]);
+    expect(rowFailureText(names, failed, wide)).toBe(
+      'development: ThrottlingException: Slow down · staging, production: AccessDenied: Denied'
+    );
+  });
+
+  it('gives the error alone for a single name, and null without failures', () => {
+    const failed = new Map([['/dev/app/A', 'Denied']]);
+    expect(rowFailureText(['/dev/app/A'], failed, ctx)).toBe('Denied');
+    expect(rowFailureText(names, new Map(), wide)).toBeNull();
   });
 });

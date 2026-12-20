@@ -58,8 +58,14 @@ const setup = ({
   });
   uiActions.setLocation(location);
   uiActions.openBulkCreate(start);
-  return renderWithProviders(<BulkCreateModal />, { queryClient });
+  return {
+    ...renderWithProviders(<BulkCreateModal />, { queryClient }),
+    queryClient
+  };
 };
+
+// The test's region, which a saved settings change keeps.
+const sameSource = { ssmRegion: 'us-east-1', kmsRegion: 'us-east-1' };
 
 const dialog = () => screen.getByRole('dialog');
 const folderField = () => screen.getByRole('textbox', { name: 'Folder' });
@@ -378,5 +384,142 @@ describe('Create multiple', () => {
     setup();
     await user.keyboard('{Escape}');
     expect(useUiStore.getState().bulkRequest).toBe(null);
+  });
+
+  it('adds a row when the last row gets a value', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(valueField(3), 'v');
+    expect(keyFields()).toHaveLength(4);
+  });
+
+  it('says what is wrong with a key or the folder', async () => {
+    const user = userEvent.setup();
+    setup();
+    // A message that changes fades out while the next one comes in.
+    const errorsIn = (element: Element) =>
+      [...element.querySelectorAll('.ant-form-item-explain-error')].map(
+        error => error.textContent
+      );
+    const expectKey = async (key: string, message: string) => {
+      await user.clear(keyField(1));
+      await user.type(keyField(1), key);
+      await waitFor(() =>
+        expect(errorsIn(keyField(1).closest('li')!)).toEqual([message])
+      );
+    };
+    await expectKey('a b', "Keys can't contain spaces.");
+    await expectKey('a*', 'Use letters, digits, _ . - and / only.');
+    await expectKey('a/', "Keys can't start or end with /.");
+    await expectKey('a//b', "Key names can't be empty. Remove the extra /.");
+
+    await user.clear(keyField(1));
+    const folderItem = folderField().closest('.ant-form-item')!;
+    const expectFolder = async (folder: string, message: string) => {
+      await user.clear(folderField());
+      await user.type(folderField(), folder);
+      await waitFor(() => expect(errorsIn(folderItem)).toEqual([message]));
+    };
+    await expectFolder('a b', "Folders can't contain spaces.");
+    await expectFolder('a*', 'Use letters, digits, _ . - and / only.');
+    await expectFolder(
+      'a//',
+      "Folder names can't be empty. Remove the extra /."
+    );
+  });
+
+  it('locks the form while the first create is running', async () => {
+    const user = userEvent.setup();
+    let resolve!: (value: { version: number }) => void;
+    api.parametersService.put.mockReturnValue(
+      new Promise(done => {
+        resolve = done;
+      })
+    );
+    setup();
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'v');
+    await user.click(createButton());
+
+    await waitFor(() => expect(keyField(1)).toBeDisabled());
+    expect(valueField(1)).toBeDisabled();
+    expect(folderField()).toBeDisabled();
+    expect(
+      within(dialog()).getByRole('button', { name: 'Cancel' })
+    ).toBeDisabled();
+
+    act(() => resolve({ version: 1 }));
+    await waitFor(() => expect(useUiStore.getState().bulkRequest).toBe(null));
+  });
+
+  it('keeps the retry when a refresh brings in a name that failed', async () => {
+    const user = userEvent.setup();
+    api.parametersService.put.mockImplementation(async ({ name }) => {
+      if (name.endsWith('/B')) {
+        throw Object.assign(new Error('Denied'), { code: 'AccessDenied' });
+      }
+      return { version: 1 };
+    });
+    const { queryClient } = setup();
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'v');
+    await user.type(keyField(2), 'B');
+    await user.type(valueField(2), 'v');
+    await user.click(createButton());
+    expect(
+      await screen.findByText('Created 1 of 2. 1 failed.')
+    ).toBeInTheDocument();
+
+    api.serveParameters([
+      ...parameters,
+      makeParameter('/development/compass/AppServer/A'),
+      makeParameter('/development/compass/AppServer/B')
+    ]);
+    await act(() => queryClient.refetchQueries());
+
+    expect(screen.getByText('Created 1 of 2. 1 failed.')).toBeInTheDocument();
+    expect(screen.queryByText('This name already exists.')).toBeNull();
+    await waitFor(() =>
+      expect(createButton()).not.toHaveClass('ant-btn-loading')
+    );
+    expect(createButton()).toHaveTextContent('Retry failed');
+    expect(createButton()).toBeEnabled();
+  });
+
+  it('switches to path mode when grouping is turned off meanwhile', async () => {
+    setup();
+    await act(() =>
+      saveSettingsAndApply({
+        ...sameSource,
+        structure: { ...structure, enabled: false }
+      })
+    );
+    expect(screen.queryByRole('combobox', { name: 'Service' })).toBeNull();
+    expect(screen.queryByText('Use service and environment')).toBeNull();
+    expect(folderField()).toHaveValue('/development/compass/AppServer/');
+  });
+
+  it('drops an environment that was removed meanwhile', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByText('Select all'));
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'v');
+    expect(footer()).toHaveTextContent('1 key × 2 environments');
+
+    await act(() =>
+      saveSettingsAndApply({
+        ...sameSource,
+        structure: {
+          ...structure,
+          services: [
+            { segment: 'compass', environments: ['development'] },
+            structure.services[1]!
+          ]
+        }
+      })
+    );
+    expect(screen.queryByRole('checkbox', { name: 'staging' })).toBeNull();
+    expect(createButton()).toHaveTextContent('Create 1 parameter');
   });
 });
