@@ -9,6 +9,9 @@ export interface Outcome {
   failed: ReadonlyMap<string, string>;
 }
 
+// One parameter to create; it never overwrites.
+export type CreateRequest = Omit<PutParameterRequest, 'overwrite'>;
+
 const NO_NAMES: ReadonlySet<string> = new Set();
 
 // Creates a dialog's parameters, never overwriting. When some fail, the
@@ -22,10 +25,7 @@ const useCreateSubmit = ({ notifySingle = true } = {}) => {
 
   // `requests` are every parameter the dialog creates; `onCreated` runs once
   // all of them exist.
-  const submit = (
-    requests: Omit<PutParameterRequest, 'overwrite'>[],
-    onCreated: () => void
-  ) => {
+  const submit = (requests: CreateRequest[], onCreated: () => void) => {
     const pending = requests.filter(request => !created.has(request.name));
     void createParameters
       .mutateAsync(pending.map(request => ({ ...request, overwrite: false })))

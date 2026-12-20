@@ -67,7 +67,7 @@ const keyField = (n: number) => screen.getByLabelText(`Key ${n}`);
 const valueField = (n: number) => screen.getByLabelText(`Value ${n}`);
 const keyFields = () => screen.queryAllByLabelText(/^Key \d+$/);
 const createButton = () =>
-  within(dialog()).getByRole('button', { name: /^Create|^Retry/ });
+  within(dialog()).getByRole('button', { name: /^(loading )?(Create|Retry)/ });
 const footer = () => document.querySelector('.ant-modal-footer')!;
 
 beforeEach(() => {
@@ -296,7 +296,13 @@ describe('Create multiple', () => {
     expect(
       await screen.findByText('Created 1 of 2. 1 failed.')
     ).toBeInTheDocument();
-    expect(screen.getByText('AccessDenied: Denied')).toBeInTheDocument();
+    // Only staging failed, and the row says so.
+    expect(
+      screen.getByText('staging: AccessDenied: Denied')
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(createButton()).not.toHaveClass('ant-btn-loading')
+    );
     expect(createButton()).toHaveTextContent('Retry failed');
     expect(footer()).toHaveTextContent('Retry to create the rest, or cancel.');
     // Nothing can change what the retry sends.
@@ -339,6 +345,9 @@ describe('Create multiple', () => {
     expect(
       screen.getByText('ParameterAlreadyExists: Exists')
     ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(createButton()).not.toHaveClass('ant-btn-loading')
+    );
     expect(createButton()).toHaveTextContent('Retry failed');
     expect(screen.queryByText('Parameter was not created')).toBeNull();
   });

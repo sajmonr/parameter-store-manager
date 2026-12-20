@@ -207,3 +207,28 @@ export const envsForService = (
   const kept = envs.filter(env => selected.includes(env));
   return kept.length ? kept : envs.slice(0, 1);
 };
+
+// The naming made valid for the current settings, which can change while a
+// dialog is open: path mode once grouping is off or no service has
+// environments, the first service with environments when the chosen one
+// lost them, and only the environments the service still has. The same
+// naming when nothing changed.
+export const reconcileNaming = (naming: Naming, ctx: LocationContext) => {
+  if (naming.mode === 'path') return naming;
+  const { structure } = ctx;
+  if (!structure.enabled) return toPath(naming, ctx);
+  const envs = environmentsOf(naming.service, structure).map(e => e.segment);
+  if (!envs.length) {
+    const other = structure.services.find(s => s.environments.length);
+    if (!other) return toPath(naming, ctx);
+    return {
+      ...naming,
+      service: other.segment,
+      envs: envsForService(other.segment, naming.envs, structure)
+    };
+  }
+  const kept = naming.envs.filter(env => envs.includes(env));
+  return kept.length === naming.envs.length
+    ? naming
+    : { ...naming, envs: kept };
+};

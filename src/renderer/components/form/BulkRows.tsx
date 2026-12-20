@@ -7,15 +7,14 @@ import {
   UnlockOutlined
 } from '@ant-design/icons';
 import { DEFAULT_KMS_KEY } from '../../../shared/parameterTypes';
-import { rowErrorText } from '../../utils/bulkCreate';
-import type { BulkCheck, BulkRow } from '../../utils/bulkCreate';
-import type { Naming } from '../../utils/naming';
+import type { BulkRow } from '../../utils/bulkCreate';
 import { MAX_VALUE_LENGTH } from '../../utils/parameterValue';
 import HintText from '../common/HintText';
 import Mono from '../common/Mono';
 import { INITIAL_FOCUS } from '../common/ScrollModal';
 import SectionLabel from '../common/SectionLabel';
 import type { BulkRowsState } from './useBulkRows';
+import formStyles from './ParameterForm.module.css';
 import styles from './BulkCreate.module.css';
 
 // The key and value columns share the row; the two buttons are as wide as
@@ -55,7 +54,7 @@ const RowLine = ({
           className={styles.rowItem}
         >
           <Input
-            className={styles.mono}
+            className={formStyles.mono}
             value={row.key}
             onChange={event =>
               state.update(row.id, { key: event.target.value })
@@ -67,7 +66,7 @@ const RowLine = ({
       </Col>
       <Col flex="1">
         <Input
-          className={styles.mono}
+          className={formStyles.mono}
           value={row.value}
           // A SecureString is masked unless it's being edited.
           type={row.secure && !focused ? 'password' : 'text'}
@@ -111,17 +110,11 @@ const RowLine = ({
 // Below them, Add row, and the KMS key once a row is a SecureString.
 const BulkRows = ({
   state,
-  check,
-  naming,
-  delimiter,
-  failed
+  messages
 }: {
   state: BulkRowsState;
-  check: BulkCheck;
-  naming: Naming;
-  delimiter: string;
-  // The names the last try couldn't create, with why.
-  failed: ReadonlyMap<string, string> | undefined;
+  // What to say under a row, by its id.
+  messages: ReadonlyMap<number, string>;
 }) => {
   const [focusedId, setFocusedId] = useState<number | null>(null);
   const { token } = theme.useToken();
@@ -144,28 +137,18 @@ const BulkRows = ({
         <Col flex={BUTTON_COLUMN} className={styles.buttonColumn} />
       </Row>
       <Flex component="ul" vertical gap="small" className={styles.rows}>
-        {rows.map((row, index) => {
-          const rowCheck = check.rows.get(row.id);
-          const failure = rowCheck?.targets
-            .map(name => failed?.get(name))
-            .find(Boolean);
-          return (
-            <RowLine
-              key={row.id}
-              row={row}
-              index={index}
-              error={
-                rowCheck?.error
-                  ? rowErrorText(rowCheck.error, naming, delimiter)
-                  : (failure ?? null)
-              }
-              focused={focusedId === row.id}
-              onFocus={focused => setFocusedId(focused ? row.id : null)}
-              state={state}
-              gutter={gutter}
-            />
-          );
-        })}
+        {rows.map((row, index) => (
+          <RowLine
+            key={row.id}
+            row={row}
+            index={index}
+            error={messages.get(row.id) ?? null}
+            focused={focusedId === row.id}
+            onFocus={focused => setFocusedId(focused ? row.id : null)}
+            state={state}
+            gutter={gutter}
+          />
+        ))}
       </Flex>
       <Button type="dashed" icon={<PlusOutlined />} block onClick={state.add}>
         Add row

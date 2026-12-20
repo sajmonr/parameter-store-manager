@@ -239,3 +239,25 @@ export const footerHintOf = (
   }
   return { text: `${shortcut} to create`, danger: false };
 };
+
+// Why a row's names weren't created, from the last try. With several, each
+// error says where: "staging: AccessDenied: Denied", and environments with
+// the same error share it. Null when none of them failed.
+export const rowFailureText = (
+  names: string[],
+  failed: ReadonlyMap<string, string>,
+  { structure, delimiter }: LocationContext
+) => {
+  const byError = new Map<string, string[]>();
+  names.forEach(name => {
+    const error = failed.get(name);
+    if (!error) return;
+    const where = parse(name, structure, delimiter)?.env ?? name;
+    byError.set(error, [...(byError.get(error) ?? []), where]);
+  });
+  if (!byError.size) return null;
+  if (names.length === 1) return [...byError.keys()][0]!;
+  return [...byError]
+    .map(([error, where]) => `${where.join(', ')}: ${error}`)
+    .join(' · ');
+};

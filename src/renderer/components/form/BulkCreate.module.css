@@ -1,17 +1,12 @@
-/* Keys, values and folders in the code font; Input has no font family token
-   of its own. */
-.mono {
-  font-family: var(--ant-font-family-code);
+/* The subtitle under the title, which the modal sets in bold. */
+.subtitle {
+  font-weight: normal;
 }
 
 /* The environments take what the service select leaves. */
 .environments {
   flex: 1;
   min-width: 0;
-}
-
-.extra {
-  margin-top: var(--ant-margin-xxs);
 }
 
 /* The header's cells over the row's buttons: as wide as a button, plus the

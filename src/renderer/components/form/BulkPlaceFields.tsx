@@ -22,6 +22,8 @@ import EnvironmentsLabel from './EnvironmentsLabel';
 import ModeSwitchLink from './ModeSwitchLink';
 import { optional } from './ParameterFields';
 import ServiceSelect from './ServiceSelect';
+import { cx } from '../../utils/classNames';
+import formStyles from './ParameterForm.module.css';
 import styles from './BulkCreate.module.css';
 
 // Where Create multiple puts its keys: a service, its environments and a
@@ -87,7 +89,7 @@ const BulkPlaceFields = ({
               />
             }
             required
-            className={styles.environments}
+            className={cx(formStyles.wideLabel, styles.environments)}
             validateStatus={noEnvs ? 'error' : undefined}
             help={noEnvs ? 'Pick at least one environment.' : undefined}
           >
@@ -107,7 +109,11 @@ const BulkPlaceFields = ({
           (folderError && folderErrorText(folderError, delimiter)) || undefined
         }
         extra={
-          <Flex vertical gap="var(--ant-margin-xxs)" className={styles.extra}>
+          <Flex
+            vertical
+            gap="var(--ant-margin-xxs)"
+            className={formStyles.extra}
+          >
             {!folderError && !noEnvs && (
               <HintText>
                 Keys are created under{' '}
@@ -127,7 +133,7 @@ const BulkPlaceFields = ({
         }
       >
         <Input
-          className={styles.mono}
+          className={formStyles.mono}
           value={text}
           onChange={event => setText(event.target.value)}
           // The delimiter a folder ends in is added for the user.

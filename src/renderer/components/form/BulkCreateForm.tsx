@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { Button, Flex, Form, Typography } from 'antd';
+import { Button, Flex, Form } from 'antd';
 import {
   PARAMETER_TYPE,
   DEFAULT_KMS_KEY
@@ -13,11 +13,13 @@ import {
   folderErrorOf,
   footerHintOf,
   placePathOf,
-  readyTargets
+  readyTargets,
+  rowErrorText,
+  rowFailureText
 } from '../../utils/bulkCreate';
 import { isSubmitShortcut, submitShortcutLabel } from '../../utils/keys';
 import { BULK_CREATE_MODAL_WIDTH } from '../../utils/layout';
-import { initialNaming } from '../../utils/naming';
+import { initialNaming, reconcileNaming } from '../../utils/naming';
 import type { Naming } from '../../utils/naming';
 import { notifySuccess } from '../../utils/notify';
 import { plural } from '../../utils/plural';
@@ -28,7 +30,17 @@ import BulkPlaceFields from './BulkPlaceFields';
 import BulkRows from './BulkRows';
 import useBulkRows from './useBulkRows';
 import useCreateSubmit from './useCreateSubmit';
+import type { CreateRequest } from './useCreateSubmit';
 import styles from './BulkCreate.module.css';
+
+// What a try sent: each request with the row it came from, and where the
+// keys went.
+interface Sent {
+  requests: (CreateRequest & { rowId: number })[];
+  place: string;
+}
+
+const NO_FAILURES: ReadonlyMap<string, string> = new Map();
 
 // Create multiple: a place picked once, and a key and value per row. Every
 // row is created in every selected environment with the same value, no
@@ -47,8 +59,13 @@ const BulkCreateForm = ({
   const { delimiter } = context;
   const location = useLocation();
   const existing = useNameSet();
-  const [naming, setNaming] = useState<Naming>(
+  const [draft, setNaming] = useState<Naming>(
     () => start ?? initialNaming(location, context, null)
+  );
+  // The settings can change while the dialog is open or hidden.
+  const naming = useMemo(
+    () => reconcileNaming(draft, context),
+    [draft, context]
   );
   const rowsState = useBulkRows();
   const { rows } = rowsState;
@@ -56,6 +73,13 @@ const BulkCreateForm = ({
   const { submit, submitting, outcome, created } = useCreateSubmit({
     notifySingle: false
   });
+  const [sent, setSent] = useState<Sent | null>(null);
+  const failures = outcome?.failed ?? NO_FAILURES;
+
+  // From the first create until the dialog closes, nothing can change what
+  // was sent, so a retry creates the rest with the same values and types,
+  // whatever a refresh brings in meanwhile.
+  const locked = submitting || !!outcome;
 
   const check = useMemo(
     () => checkRows(rows, naming, context, existing, created),
@@ -64,21 +88,34 @@ const BulkCreateForm = ({
   const targets = readyTargets(rows, check);
   const structured = naming.mode === 'structured';
   const envCount = structured ? naming.envs.length : 1;
-  const failed = targets.filter(({ name }) => outcome?.failed.has(name));
-  const pending = targets.filter(({ name }) => !created.has(name));
-  const ready =
-    !folderErrorOf(naming, delimiter) &&
-    (!structured || (!!naming.service && envCount > 0)) &&
-    check.filled > 0 &&
-    !check.errors &&
-    !check.noValue &&
-    pending.length > 0;
-  // After a partial failure the place and rows stay as they were sent, so a
-  // retry creates the rest with the same values and types.
-  const locked = !!outcome;
-  const hint = locked
+  const failedCount =
+    sent?.requests.filter(({ name }) => failures.has(name)).length ?? 0;
+  const ready = locked
+    ? !submitting && failedCount > 0
+    : !folderErrorOf(naming, delimiter) &&
+      (!structured || (!!naming.service && envCount > 0)) &&
+      check.filled > 0 &&
+      !check.errors &&
+      !check.noValue;
+  const hint = outcome
     ? { text: 'Retry to create the rest, or cancel.', danger: false }
     : footerHintOf(check, envCount, submitShortcutLabel);
+
+  // Under each row: what's wrong with it, or, once sent, why it failed.
+  const messages = new Map<number, string>();
+  rows.forEach(row => {
+    let message: string | null = null;
+    if (sent) {
+      const names = sent.requests
+        .filter(request => request.rowId === row.id)
+        .map(request => request.name);
+      message = rowFailureText(names, failures, context);
+    } else {
+      const error = check.rows.get(row.id)?.error;
+      message = error ? rowErrorText(error, naming, delimiter) : null;
+    }
+    if (message) messages.set(row.id, message);
+  });
 
   const close = () => {
     if (!submitting) uiActions.closeBulkCreate();
@@ -86,30 +123,37 @@ const BulkCreateForm = ({
   useEscape(close, open);
 
   // Opens the first created parameter.
-  const finish = () => {
-    notifySuccess(`Created ${plural(targets.length, 'parameter')}`, {
-      description: `under ${placePathOf(naming, context)}`
+  const finish = ({ requests, place }: Sent) => {
+    notifySuccess(`Created ${plural(requests.length, 'parameter')}`, {
+      description: `under ${place}`
     });
     uiActions.closeBulkCreate();
-    uiActions.showCreatedParameter(targets[0]!.name);
+    uiActions.showCreatedParameter(requests[0]!.name);
   };
 
   const onSubmit = () => {
     if (!ready || submitting) return;
-    submit(
-      targets.map(({ name, row }) => ({
+    const next: Sent = sent ?? {
+      requests: targets.map(({ name, row }) => ({
+        rowId: row.id,
         name,
         type: row.secure ? PARAMETER_TYPE.SecureString : PARAMETER_TYPE.String,
         value: row.value,
         description: '',
         kmsKey: DEFAULT_KMS_KEY
       })),
-      finish
+      place: placePathOf(naming, context)
+    };
+    setSent(next);
+    submit(
+      next.requests.map(({ rowId: _rowId, ...request }) => request),
+      () => finish(next)
     );
   };
 
   let label = 'Create parameters';
-  if (failed.length) label = 'Retry failed';
+  if (failedCount) label = 'Retry failed';
+  else if (sent) label = `Create ${plural(sent.requests.length, 'parameter')}`;
   else if (ready) label = `Create ${plural(targets.length, 'parameter')}`;
 
   return (
@@ -121,7 +165,9 @@ const BulkCreateForm = ({
         // ScrollModal's subtitle is a name, in the code font.
         <Flex vertical>
           Create multiple parameters
-          <HintText>One folder, one row per parameter.</HintText>
+          <HintText className={styles.subtitle}>
+            One folder, one row per parameter.
+          </HintText>
         </Flex>
       }
       closable={!submitting}
@@ -143,13 +189,8 @@ const BulkCreateForm = ({
       )}
       footer={
         <ModalFooter
-          hint={
-            hint.danger ? (
-              <Typography.Text type="danger">{hint.text}</Typography.Text>
-            ) : (
-              hint.text
-            )
-          }
+          hint={hint.text}
+          hintType={hint.danger ? 'danger' : undefined}
         >
           <Button onClick={close} disabled={submitting}>
             Cancel
@@ -167,18 +208,12 @@ const BulkCreateForm = ({
     >
       <Form layout="vertical" component="div" disabled={locked}>
         <BulkPlaceFields naming={naming} onChange={setNaming} locked={locked} />
-        <BulkRows
-          state={rowsState}
-          check={check}
-          naming={naming}
-          delimiter={delimiter}
-          failed={outcome?.failed}
-        />
-        {failed.length > 0 && (
+        <BulkRows state={rowsState} messages={messages} />
+        {failedCount > 0 && sent && (
           <PartialFailureAlert
             verb="Created"
-            done={targets.length - failed.length}
-            total={targets.length}
+            done={sent.requests.length - failedCount}
+            total={sent.requests.length}
             className={styles.alert}
           />
         )}
