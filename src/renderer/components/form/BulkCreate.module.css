@@ -1,0 +1,36 @@
+/* Keys, values and folders in the code font; Input has no font family token
+   of its own. */
+.mono {
+  font-family: var(--ant-font-family-code);
+}
+
+/* The environments take what the service select leaves. */
+.environments {
+  flex: 1;
+  min-width: 0;
+}
+
+.extra {
+  margin-top: var(--ant-margin-xxs);
+}
+
+/* The header's cells over the row's buttons, as wide as a button. */
+.buttonColumn {
+  width: var(--ant-control-height);
+}
+
+/* A SecureString row's lock: an outlined gold button has a gold border but
+   no tint of its own. */
+.secure {
+  background: var(--ant-color-warning-bg);
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.alert {
+  margin-top: var(--ant-margin);
+}

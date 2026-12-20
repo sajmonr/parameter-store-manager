@@ -1,17 +1,19 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import { Dropdown, Flex } from 'antd';
-import { DeleteOutlined } from '@ant-design/icons';
+import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useLocationContext } from '../../state/settings';
 import { uiActions } from '../../state/ui';
 import { useMatcher } from '../../state/views';
 import { isServiceLocation, treePathOf } from '../../utils/location';
+import { namingAtNode } from '../../utils/naming';
 import { environmentsOfNames } from '../../utils/structure';
 import type { Location } from '../../utils/location';
 import useEscape from '../../hooks/useEscape';
 import Mono from '../common/Mono';
 import styles from './FolderTree.module.css';
 import { CountText } from '../common/MetaText';
+import { CreateMultipleIcon } from '../form/icons';
 
 interface TreeNodeMenuProps {
   // Where the node goes; its tree is everything listed there.
@@ -23,10 +25,10 @@ interface TreeNodeMenuProps {
   children: ReactNode;
 }
 
-// A sidebar node's right-click menu, at the cursor: its path, and deleting
-// its tree. A Services node's tree is in every environment, so it shows its
-// folder within the service (or the service's name) and the dialog lists the
-// environments.
+// A sidebar node's right-click menu, at the cursor: its path, creating at
+// the node, and deleting its tree. A Services node's tree is in every
+// environment, so it shows its folder within the service (or the service's
+// name) and the delete dialog lists the environments.
 const TreeNodeMenu = ({
   location,
   label,
@@ -42,6 +44,21 @@ const TreeNodeMenu = ({
   const path = treePathOf(location, context) || label;
   // Counted only while open: a tree has many nodes.
   const names = open ? treeNames(location) : [];
+
+  const requestDelete = () =>
+    uiActions.requestDelete({
+      kind: 'tree',
+      label: path,
+      names,
+      filtered: !!query,
+      ...(isServiceLocation(location) && {
+        environments: environmentsOfNames(
+          names,
+          context.structure,
+          context.delimiter
+        )
+      })
+    });
 
   return (
     <Dropdown
@@ -69,6 +86,17 @@ const TreeNodeMenu = ({
           },
           { type: 'divider' },
           {
+            key: 'create',
+            icon: <PlusOutlined />,
+            label: 'Create parameter'
+          },
+          {
+            key: 'bulk',
+            icon: <CreateMultipleIcon />,
+            label: 'Create multiple'
+          },
+          { type: 'divider' },
+          {
             key: 'delete',
             danger: true,
             icon: <DeleteOutlined />,
@@ -81,21 +109,20 @@ const TreeNodeMenu = ({
             )
           }
         ],
-        onClick: () => {
+        onClick: ({ key }) => {
           setOpen(false);
-          uiActions.requestDelete({
-            kind: 'tree',
-            label: path,
-            names,
-            filtered: !!query,
-            ...(isServiceLocation(location) && {
-              environments: environmentsOfNames(
-                names,
-                context.structure,
-                context.delimiter
-              )
-            })
-          });
+          switch (key) {
+            case 'create':
+              uiActions.openNewParameter({
+                naming: namingAtNode(location, context)
+              });
+              break;
+            case 'bulk':
+              uiActions.openBulkCreate(namingAtNode(location, context));
+              break;
+            default:
+              requestDelete();
+          }
         }
       }}
     >

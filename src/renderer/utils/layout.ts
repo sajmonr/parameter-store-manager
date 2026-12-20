@@ -78,6 +78,9 @@ export const MODAL_TOP = 80;
 export const COPY_MODAL_WIDTH = 640;
 // The new-parameter and edit dialogs.
 export const FORM_MODAL_WIDTH = 520;
+// Create multiple, and its service select beside the environments.
+export const BULK_CREATE_MODAL_WIDTH = 680;
+export const BULK_SERVICE_SELECT_WIDTH = 200;
 export const SET_MISSING_MENU_WIDTH = 300;
 
 // Below this width the detail pane becomes a drawer.
