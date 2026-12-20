@@ -14,8 +14,10 @@
   margin-top: var(--ant-margin-xxs);
 }
 
-/* The header's cells over the row's buttons, as wide as a button. */
+/* The header's cells over the row's buttons: as wide as a button, plus the
+   gutter padding the row's columns get around theirs. */
 .buttonColumn {
+  box-sizing: content-box;
   width: var(--ant-control-height);
 }
 
