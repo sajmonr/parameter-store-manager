@@ -1,12 +1,18 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_STRUCTURE } from '../../shared/structure';
 import type { Structure } from '../../shared/structure';
 import type { Settings } from '../../shared/availableSettings';
 import * as api from '../test/mockServices';
-import { uiActions } from '../state/ui';
+import { uiActions, useUiStore } from '../state/ui';
 import { renderWithProviders } from '../test/render';
 import { createTestState, makeParameter } from '../test/testState';
 import AppShell from './AppShell';
@@ -35,8 +41,11 @@ const renderApp = (settings: Partial<Settings> = {}) =>
   });
 
 const sidebar = () => screen.getByRole('navigation', { name: 'Sidebar' });
-const openMenu = async (label: string) => {
-  fireEvent.contextMenu(within(sidebar()).getByText(label));
+// The `nth` node with the label, when several environments show it.
+const openMenu = async (label: string, nth = 0) => {
+  // The tree may still be redrawing after a change of view.
+  const nodes = await within(sidebar()).findAllByText(label);
+  fireEvent.contextMenu(nodes[nth]!);
   return screen.findByRole('menu');
 };
 const pick = async (menu: HTMLElement, name: RegExp) =>
@@ -107,5 +116,88 @@ describe('creating from the sidebar menu', () => {
     await pick(await openMenu('Root'), /Create multiple/);
     expect(screen.getByRole('textbox', { name: 'Folder' })).toHaveValue('/');
     expect(screen.queryByRole('combobox', { name: 'Service' })).toBeNull();
+  });
+
+  it('opens both create items on an Environments folder in that environment', async () => {
+    renderApp();
+    await screen.findByText('Port');
+    act(() => {
+      uiActions.setView('environments');
+      uiActions.setLocation({
+        view: 'environments',
+        env: 'staging',
+        service: 'compass',
+        folder: ''
+      });
+    });
+    // Under development, then under staging.
+    await pick(await openMenu('AppServer', 1), /Create multiple/);
+    expect(screen.getByRole('textbox', { name: 'Folder' })).toHaveValue(
+      'AppServer/'
+    );
+    expect(screen.getByRole('checkbox', { name: 'staging' })).toBeChecked();
+    expect(
+      screen.getByRole('checkbox', { name: 'development' })
+    ).not.toBeChecked();
+    await userEvent.click(
+      within(dialog()).getByRole('button', { name: 'Cancel' })
+    );
+
+    await pick(await openMenu('AppServer', 1), /Create parameter/);
+    // Create multiple may still be fading out.
+    const form = await waitFor(() => {
+      const found = screen
+        .getAllByRole('dialog')
+        .find(d => !d.textContent!.includes('Create multiple'));
+      expect(found).toBeTruthy();
+      return found!;
+    });
+    expect(within(form).getByRole('combobox', { name: 'Key' })).toHaveValue(
+      'AppServer/'
+    );
+    expect(
+      within(form).getByRole('checkbox', { name: 'staging' })
+    ).toBeChecked();
+  });
+
+  it('parses a Paths folder that names an environment and a service', async () => {
+    renderApp();
+    await screen.findByText('Port');
+    act(() => {
+      uiActions.setView('paths');
+      uiActions.setScope('/development/compass/');
+    });
+    await pick(await openMenu('AppServer'), /Create multiple/);
+    expect(
+      screen.getByRole('combobox', { name: 'Service' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'development' })).toBeChecked();
+    expect(screen.getByRole('textbox', { name: 'Folder' })).toHaveValue(
+      'AppServer/'
+    );
+  });
+
+  it('opens a partly matching Paths folder in path mode', async () => {
+    renderApp();
+    await screen.findByText('Port');
+    act(() => uiActions.setView('paths'));
+    await pick(await openMenu('development'), /Create multiple/);
+    expect(screen.queryByRole('combobox', { name: 'Service' })).toBeNull();
+    expect(screen.getByRole('textbox', { name: 'Folder' })).toHaveValue(
+      '/development/'
+    );
+  });
+
+  it('closes on Esc and leaves the detail pane open', async () => {
+    const user = userEvent.setup();
+    renderApp();
+    await screen.findByText('Port');
+    uiActions.selectParameter('/development/compass/AppServer/Port');
+    await pick(await openMenu('AppServer'), /Create multiple/);
+    await user.keyboard('{Escape}');
+    expect(useUiStore.getState().bulkRequest).toBe(null);
+    expect(useUiStore.getState().selectedName).toBe(
+      '/development/compass/AppServer/Port'
+    );
   });
 });

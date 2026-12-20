@@ -1,10 +1,17 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_STRUCTURE } from '../../../shared/structure';
 import type { Structure } from '../../../shared/structure';
 import * as api from '../../test/mockServices';
+import { saveSettingsAndApply } from '../../state/settingsChanges';
 import { uiActions, useUiStore } from '../../state/ui';
 import type { Location } from '../../utils/location';
 import type { Naming } from '../../utils/naming';
@@ -271,19 +278,19 @@ describe('Create multiple', () => {
     expect(folderField()).toHaveValue('Jobs/');
   });
 
-  it('keeps the dialog open when some fail, and retries them', async () => {
+  it('keeps the dialog open when some fail, and retries them as sent', async () => {
     const user = userEvent.setup();
     api.parametersService.put.mockImplementation(async ({ name }) => {
-      if (name.endsWith('/B')) {
+      if (name === '/staging/compass/AppServer/A') {
         throw Object.assign(new Error('Denied'), { code: 'AccessDenied' });
       }
       return { version: 1 };
     });
     setup();
+    await user.click(screen.getByText('Select all'));
     await user.type(keyField(1), 'A');
-    await user.type(valueField(1), 'v');
-    await user.type(keyField(2), 'B');
-    await user.type(valueField(2), 'v');
+    await user.type(valueField(1), 'v1');
+    await user.click(screen.getByRole('button', { name: 'SecureString 1' }));
     await user.click(createButton());
 
     expect(
@@ -291,13 +298,70 @@ describe('Create multiple', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('AccessDenied: Denied')).toBeInTheDocument();
     expect(createButton()).toHaveTextContent('Retry failed');
+    expect(footer()).toHaveTextContent('Retry to create the rest, or cancel.');
+    // Nothing can change what the retry sends.
+    expect(valueField(1)).toBeDisabled();
+    expect(keyField(1)).toBeDisabled();
+    expect(folderField()).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'SecureString 1' })
+    ).toBeDisabled();
+    expect(screen.getByRole('checkbox', { name: 'staging' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Add row/ })).toBeDisabled();
 
+    api.parametersService.put.mockClear();
     api.parametersService.put.mockResolvedValue({ version: 1 });
     await user.click(createButton());
     await waitFor(() => expect(useUiStore.getState().bulkRequest).toBe(null));
-    expect(api.parametersService.put).toHaveBeenLastCalledWith(
-      expect.objectContaining({ name: '/development/compass/AppServer/B' })
+    expect(api.parametersService.put.mock.calls.map(([r]) => r)).toEqual([
+      expect.objectContaining({
+        name: '/staging/compass/AppServer/A',
+        type: 'SecureString',
+        value: 'v1'
+      })
+    ]);
+    expect(await screen.findByText('Created 2 parameters')).toBeInTheDocument();
+  });
+
+  it('keeps a single failed create in the dialog', async () => {
+    const user = userEvent.setup();
+    api.parametersService.put.mockRejectedValue(
+      Object.assign(new Error('Exists'), { code: 'ParameterAlreadyExists' })
     );
+    setup();
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'v');
+    await user.click(createButton());
+
+    expect(
+      await screen.findByText('Created 0 of 1. 1 failed.')
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText('ParameterAlreadyExists: Exists')
+    ).toBeInTheDocument();
+    expect(createButton()).toHaveTextContent('Retry failed');
+    expect(screen.queryByText('Parameter was not created')).toBeNull();
+  });
+
+  it('creates with Cmd/Ctrl+Enter from the footer', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'v');
+    const cancel = within(dialog()).getByRole('button', { name: 'Cancel' });
+    cancel.focus();
+    fireEvent.keyDown(cancel, { key: 'Enter', metaKey: true });
+    await waitFor(() =>
+      expect(api.parametersService.put).toHaveBeenCalledWith(
+        expect.objectContaining({ name: '/development/compass/AppServer/A' })
+      )
+    );
+  });
+
+  it('closes when the profile, region or delimiter changes', async () => {
+    setup();
+    await act(() => saveSettingsAndApply({ ssmRegion: 'eu-west-1' }));
+    expect(useUiStore.getState().bulkRequest).toBe(null);
   });
 
   it('closes on Esc', async () => {
