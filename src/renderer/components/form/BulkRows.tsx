@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Button, Col, Flex, Input, Row, Tooltip } from 'antd';
+import { Button, Col, Flex, Form, Input, Row, Tooltip, theme } from 'antd';
 import {
   CloseOutlined,
   LockOutlined,
@@ -31,31 +31,39 @@ const RowLine = ({
   row,
   index,
   error,
-  failure,
   focused,
   onFocus,
-  state
+  state,
+  gutter
 }: {
   row: BulkRow;
   index: number;
+  // What's wrong with the row, or why the last try didn't create it.
   error: string | null;
-  // Why the last try didn't create it.
-  failure: string | undefined;
   focused: boolean;
   onFocus: (focused: boolean) => void;
   state: BulkRowsState;
+  gutter: number;
 }) => (
-  <Flex component="li" vertical gap="var(--ant-margin-xxs)">
-    <Row gutter={8} wrap={false} align="middle">
+  <li>
+    <Row gutter={gutter} wrap={false} align="top">
       <Col flex="1">
-        <Input
-          className={styles.mono}
-          value={row.key}
-          status={error ? 'error' : undefined}
-          onChange={event => state.update(row.id, { key: event.target.value })}
-          aria-label={`Key ${index + 1}`}
-          {...(index === 0 && INITIAL_FOCUS)}
-        />
+        {/* The message goes under the key, whose border turns red. */}
+        <Form.Item
+          validateStatus={error ? 'error' : undefined}
+          help={error ?? undefined}
+          className={styles.rowItem}
+        >
+          <Input
+            className={styles.mono}
+            value={row.key}
+            onChange={event =>
+              state.update(row.id, { key: event.target.value })
+            }
+            aria-label={`Key ${index + 1}`}
+            {...(index === 0 && INITIAL_FOCUS)}
+          />
+        </Form.Item>
       </Col>
       <Col flex="1">
         <Input
@@ -96,10 +104,7 @@ const RowLine = ({
         </Tooltip>
       </Col>
     </Row>
-    {(error ?? failure) && (
-      <HintText type="danger">{error ?? failure}</HintText>
-    )}
-  </Flex>
+  </li>
 );
 
 // One line per parameter: key, value, String or SecureString, and remove.
@@ -119,10 +124,12 @@ const BulkRows = ({
   failed: ReadonlyMap<string, string> | undefined;
 }) => {
   const [focusedId, setFocusedId] = useState<number | null>(null);
+  const { token } = theme.useToken();
+  const gutter = token.marginXS;
   const { rows } = state;
   return (
     <Flex vertical gap="small">
-      <Row gutter={8} wrap={false} align="middle">
+      <Row gutter={gutter} wrap={false} align="middle">
         <Col flex="1">
           <SectionLabel>Key</SectionLabel>
         </Col>
@@ -150,12 +157,12 @@ const BulkRows = ({
               error={
                 rowCheck?.error
                   ? rowErrorText(rowCheck.error, naming, delimiter)
-                  : null
+                  : (failure ?? null)
               }
-              failure={failure}
               focused={focusedId === row.id}
               onFocus={focused => setFocusedId(focused ? row.id : null)}
               state={state}
+              gutter={gutter}
             />
           );
         })}

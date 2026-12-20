@@ -11,10 +11,11 @@ export interface Outcome {
 
 const NO_NAMES: ReadonlySet<string> = new Set();
 
-// Creates a dialog's parameters, never overwriting. When some of several
-// fail, the outcome keeps what was created, so a retry creates only the
-// rest; a single one that fails is reported in a notification.
-const useCreateSubmit = () => {
+// Creates a dialog's parameters, never overwriting. When some fail, the
+// outcome keeps what was created, so a retry creates only the rest. With
+// `notifySingle`, a single one that fails is reported in a notification
+// instead.
+const useCreateSubmit = ({ notifySingle = true } = {}) => {
   const createParameters = useCreateParameters();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const created = outcome?.created ?? NO_NAMES;
@@ -32,7 +33,7 @@ const useCreateSubmit = () => {
         const all = [...created, ...result.created];
         if (!result.failed.size) {
           onCreated();
-        } else if (requests.length === 1) {
+        } else if (notifySingle && requests.length === 1) {
           notifyError('Parameter was not created', undefined, {
             description: [...result.failed.values()][0]
           });

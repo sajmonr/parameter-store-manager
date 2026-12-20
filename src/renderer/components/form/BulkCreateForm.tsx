@@ -52,7 +52,10 @@ const BulkCreateForm = ({
   );
   const rowsState = useBulkRows();
   const { rows } = rowsState;
-  const { submit, submitting, outcome, created } = useCreateSubmit();
+  // A failure stays in the dialog, marked on its row, even for one name.
+  const { submit, submitting, outcome, created } = useCreateSubmit({
+    notifySingle: false
+  });
 
   const check = useMemo(
     () => checkRows(rows, naming, context, existing, created),
@@ -70,7 +73,12 @@ const BulkCreateForm = ({
     !check.errors &&
     !check.noValue &&
     pending.length > 0;
-  const hint = footerHintOf(check, envCount, submitShortcutLabel);
+  // After a partial failure the place and rows stay as they were sent, so a
+  // retry creates the rest with the same values and types.
+  const locked = !!outcome;
+  const hint = locked
+    ? { text: 'Retry to create the rest, or cancel.', danger: false }
+    : footerHintOf(check, envCount, submitShortcutLabel);
 
   const close = () => {
     if (!submitting) uiActions.closeBulkCreate();
@@ -120,6 +128,19 @@ const BulkCreateForm = ({
       // A click outside doesn't drop the draft.
       mask={{ closable: false }}
       onCancel={close}
+      // ⌘↵ creates from anywhere in the dialog, the footer's buttons
+      // included, instead of pressing the focused one.
+      modalRender={dialog => (
+        <div
+          onKeyDown={event => {
+            if (!isSubmitShortcut(event)) return;
+            event.preventDefault();
+            onSubmit();
+          }}
+        >
+          {dialog}
+        </div>
+      )}
       footer={
         <ModalFooter
           hint={
@@ -144,14 +165,8 @@ const BulkCreateForm = ({
         </ModalFooter>
       }
     >
-      <Form
-        layout="vertical"
-        component="div"
-        onKeyDown={event => {
-          if (isSubmitShortcut(event)) onSubmit();
-        }}
-      >
-        <BulkPlaceFields naming={naming} onChange={setNaming} />
+      <Form layout="vertical" component="div" disabled={locked}>
+        <BulkPlaceFields naming={naming} onChange={setNaming} locked={locked} />
         <BulkRows
           state={rowsState}
           check={check}

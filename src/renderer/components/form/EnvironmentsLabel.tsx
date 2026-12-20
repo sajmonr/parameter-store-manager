@@ -7,11 +7,13 @@ import styles from './ParameterForm.module.css';
 const EnvironmentsLabel = ({
   environments,
   selected,
-  onChange
+  onChange,
+  disabled = false
 }: {
   environments: StructureEnvironment[];
   selected: string[];
   onChange: (envs: string[]) => void;
+  disabled?: boolean;
 }) => {
   const all = selected.length === environments.length;
   return (
@@ -26,6 +28,7 @@ const EnvironmentsLabel = ({
       {environments.length > 1 && (
         <Typography.Link
           className={styles.labelAction}
+          disabled={disabled}
           onClick={() => onChange(all ? [] : environments.map(e => e.segment))}
         >
           {all ? 'Clear' : 'Select all'}

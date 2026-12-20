@@ -28,10 +28,13 @@ import styles from './BulkCreate.module.css';
 // folder below the service, or one full folder path.
 const BulkPlaceFields = ({
   naming,
-  onChange
+  onChange,
+  locked
 }: {
   naming: Naming;
   onChange: (naming: Naming) => void;
+  // After a partial failure: nothing changes until the rest is created.
+  locked: boolean;
 }) => {
   const context = useLocationContext();
   const { structure, delimiter } = context;
@@ -80,6 +83,7 @@ const BulkPlaceFields = ({
                 environments={environments}
                 selected={naming.envs}
                 onChange={envs => onChange({ ...naming, envs })}
+                disabled={locked}
               />
             }
             required
@@ -113,7 +117,11 @@ const BulkPlaceFields = ({
               </HintText>
             )}
             {canSwitch && (
-              <ModeSwitchLink structured={structured} onClick={switchMode} />
+              <ModeSwitchLink
+                structured={structured}
+                onClick={switchMode}
+                disabled={locked}
+              />
             )}
           </Flex>
         }
