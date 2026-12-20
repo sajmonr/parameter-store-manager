@@ -1,0 +1,309 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { DEFAULT_STRUCTURE } from '../../../shared/structure';
+import type { Structure } from '../../../shared/structure';
+import * as api from '../../test/mockServices';
+import { uiActions, useUiStore } from '../../state/ui';
+import type { Location } from '../../utils/location';
+import type { Naming } from '../../utils/naming';
+import { renderWithProviders } from '../../test/render';
+import { createTestState, makeParameter } from '../../test/testState';
+import BulkCreateModal from './BulkCreateModal';
+
+vi.mock('../../services', () => import('../../test/mockServices'));
+
+const structure: Structure = {
+  ...DEFAULT_STRUCTURE,
+  enabled: true,
+  services: [
+    { segment: 'compass', environments: ['development', 'staging'] },
+    { segment: 'billing', environments: ['production'] }
+  ]
+};
+
+const parameters = [
+  makeParameter('/development/compass/AppServer/Port'),
+  makeParameter('/staging/compass/AppServer/Port'),
+  makeParameter('/dev/app/Existing')
+];
+
+const atService: Location = {
+  view: 'services',
+  service: 'compass',
+  env: 'development',
+  folder: 'AppServer/'
+};
+
+const setup = ({
+  location = atService,
+  grouped = true,
+  start = null
+}: {
+  location?: Location;
+  grouped?: boolean;
+  start?: Naming | null;
+} = {}) => {
+  const queryClient = createTestState({
+    parameters,
+    settings: { structure: { ...structure, enabled: grouped } }
+  });
+  uiActions.setLocation(location);
+  uiActions.openBulkCreate(start);
+  return renderWithProviders(<BulkCreateModal />, { queryClient });
+};
+
+const dialog = () => screen.getByRole('dialog');
+const folderField = () => screen.getByRole('textbox', { name: 'Folder' });
+const keyField = (n: number) => screen.getByLabelText(`Key ${n}`);
+const valueField = (n: number) => screen.getByLabelText(`Value ${n}`);
+const keyFields = () => screen.queryAllByLabelText(/^Key \d+$/);
+const createButton = () =>
+  within(dialog()).getByRole('button', { name: /^Create|^Retry/ });
+const footer = () => document.querySelector('.ant-modal-footer')!;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+  api.parametersService.put.mockResolvedValue({ version: 1 });
+});
+
+describe('Create multiple', () => {
+  it('opens at the location with three empty rows', () => {
+    setup();
+    expect(screen.getByText('Create multiple parameters')).toBeInTheDocument();
+    expect(
+      screen.getByRole('combobox', { name: 'Service' })
+    ).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'development' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'staging' })).not.toBeChecked();
+    expect(folderField()).toHaveValue('AppServer/');
+    expect(dialog()).toHaveTextContent(
+      'Keys are created under /development/compass/AppServer/'
+    );
+    expect(keyFields()).toHaveLength(3);
+    expect(footer()).toHaveTextContent('Type a key to start.');
+    expect(createButton()).toHaveTextContent('Create parameters');
+    expect(createButton()).toBeDisabled();
+  });
+
+  it('adds a row when the last one is typed in, and keeps one row', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(keyField(3), 'A');
+    expect(keyFields()).toHaveLength(4);
+
+    await user.click(screen.getByRole('button', { name: /Add row/ }));
+    expect(keyFields()).toHaveLength(5);
+
+    for (let n = 5; n > 1; n -= 1) {
+      await user.click(screen.getByRole('button', { name: `Remove row ${n}` }));
+    }
+    expect(keyFields()).toHaveLength(2);
+    await user.click(screen.getByRole('button', { name: 'Remove row 1' }));
+    expect(keyFields()).toHaveLength(1);
+    expect(keyField(1)).toHaveValue('');
+  });
+
+  it('creates every row in every selected environment', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByText('Select all'));
+    await user.clear(folderField());
+    await user.type(folderField(), 'Cache');
+    await user.type(keyField(1), 'Redis/Host');
+    await user.type(valueField(1), 'localhost');
+    await user.type(keyField(2), 'Password');
+    await user.type(valueField(2), 'secret');
+    await user.click(screen.getByRole('button', { name: 'SecureString 2' }));
+
+    expect(folderField()).toHaveValue('Cache/');
+    expect(dialog()).toHaveTextContent(
+      'Keys are created under /{environment}/compass/Cache/'
+    );
+    expect(dialog()).toHaveTextContent(
+      'SecureStrings are encrypted with alias/aws/ssm'
+    );
+    expect(footer()).toHaveTextContent('2 keys × 2 environments');
+    expect(createButton()).toHaveTextContent('Create 4 parameters');
+
+    await user.click(createButton());
+    await waitFor(() =>
+      expect(useUiStore.getState().selectedName).toBe(
+        '/development/compass/Cache/Redis/Host'
+      )
+    );
+    const calls = api.parametersService.put.mock.calls.map(([request]) => [
+      request.name,
+      request.type,
+      request.value,
+      request.overwrite
+    ]);
+    expect(calls).toEqual([
+      ['/development/compass/Cache/Redis/Host', 'String', 'localhost', false],
+      ['/staging/compass/Cache/Redis/Host', 'String', 'localhost', false],
+      ['/development/compass/Cache/Password', 'SecureString', 'secret', false],
+      ['/staging/compass/Cache/Password', 'SecureString', 'secret', false]
+    ]);
+    expect(api.parametersService.put).toHaveBeenCalledWith(
+      expect.objectContaining({ kmsKey: 'alias/aws/ssm', description: '' })
+    );
+    expect(await screen.findByText('Created 4 parameters')).toBeInTheDocument();
+    expect(
+      screen.getByText('under /{environment}/compass/Cache/')
+    ).toBeInTheDocument();
+    expect(useUiStore.getState().bulkRequest).toBe(null);
+  });
+
+  it('masks a SecureString value unless it has the focus', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(valueField(1), 'secret');
+    expect(valueField(1)).toHaveAttribute('type', 'text');
+    const lock = screen.getByRole('button', { name: 'SecureString 1' });
+    expect(lock).toHaveAttribute('aria-pressed', 'false');
+    await user.click(lock);
+    expect(lock).toHaveAttribute('aria-pressed', 'true');
+    expect(valueField(1)).toHaveAttribute('type', 'password');
+    await user.click(valueField(1));
+    expect(valueField(1)).toHaveAttribute('type', 'text');
+  });
+
+  it('marks the rows to fix and counts them', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByText('Select all'));
+    await user.type(keyField(1), 'Dup');
+    await user.type(valueField(1), 'v');
+    await user.type(keyField(2), 'Dup');
+    await user.type(valueField(2), 'v');
+    await user.type(keyField(3), 'Port');
+    await user.type(valueField(3), 'v');
+    await user.type(valueField(4), 'no key');
+
+    expect(
+      screen.getAllByText('This key is repeated in the list.')
+    ).toHaveLength(2);
+    expect(
+      screen.getByText('Already exists in development, staging.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('Add a key.')).toBeInTheDocument();
+    expect(footer()).toHaveTextContent('4 rows to fix');
+    expect(createButton()).toBeDisabled();
+  });
+
+  it('counts the rows that still need a value', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.type(keyField(1), 'A');
+    await user.type(keyField(2), 'B');
+    expect(footer()).toHaveTextContent('2 rows still need a value');
+    expect(createButton()).toBeDisabled();
+  });
+
+  it('checks the folder', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.clear(folderField());
+    await user.type(folderField(), '/App');
+    expect(
+      screen.getByText(
+        'The folder starts after the service. Remove the leading /.'
+      )
+    ).toBeInTheDocument();
+    expect(dialog()).not.toHaveTextContent('Keys are created under');
+
+    await user.click(screen.getByRole('checkbox', { name: 'development' }));
+    expect(
+      screen.getByText('Pick at least one environment.')
+    ).toBeInTheDocument();
+  });
+
+  it('switches to a custom path, keeping the folder', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.click(screen.getByText('Use a custom path'));
+    expect(folderField()).toHaveValue('/development/compass/AppServer/');
+    expect(screen.queryByRole('combobox', { name: 'Service' })).toBeNull();
+
+    await user.clear(folderField());
+    await user.type(folderField(), 'dev/');
+    expect(screen.getByText('Paths start with /.')).toBeInTheDocument();
+
+    await user.clear(folderField());
+    await user.type(folderField(), '/elsewhere/');
+    await user.click(screen.getByText('Use service and environment'));
+    expect(folderField()).toHaveValue('');
+  });
+
+  it('works in path mode with grouping off, without the switch link', async () => {
+    const user = userEvent.setup();
+    setup({ grouped: false, location: { view: 'paths', scope: '/dev/app/' } });
+    expect(folderField()).toHaveValue('/dev/app/');
+    expect(screen.queryByText('Use service and environment')).toBeNull();
+
+    await user.type(keyField(1), 'Existing');
+    await user.type(valueField(1), 'v');
+    expect(screen.getByText('This name already exists.')).toBeInTheDocument();
+
+    await user.clear(keyField(1));
+    await user.type(keyField(1), 'New');
+    fireEvent.keyDown(valueField(1), { key: 'Enter', ctrlKey: true });
+    await waitFor(() =>
+      expect(api.parametersService.put).toHaveBeenCalledWith(
+        expect.objectContaining({ name: '/dev/app/New' })
+      )
+    );
+  });
+
+  it('starts at a given place', () => {
+    setup({
+      start: {
+        mode: 'structured',
+        service: 'billing',
+        envs: ['production'],
+        key: 'Jobs/',
+        path: ''
+      }
+    });
+    expect(screen.getByTitle('billing')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: 'production' })).toBeChecked();
+    expect(folderField()).toHaveValue('Jobs/');
+  });
+
+  it('keeps the dialog open when some fail, and retries them', async () => {
+    const user = userEvent.setup();
+    api.parametersService.put.mockImplementation(async ({ name }) => {
+      if (name.endsWith('/B')) {
+        throw Object.assign(new Error('Denied'), { code: 'AccessDenied' });
+      }
+      return { version: 1 };
+    });
+    setup();
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'v');
+    await user.type(keyField(2), 'B');
+    await user.type(valueField(2), 'v');
+    await user.click(createButton());
+
+    expect(
+      await screen.findByText('Created 1 of 2. 1 failed.')
+    ).toBeInTheDocument();
+    expect(screen.getByText('AccessDenied: Denied')).toBeInTheDocument();
+    expect(createButton()).toHaveTextContent('Retry failed');
+
+    api.parametersService.put.mockResolvedValue({ version: 1 });
+    await user.click(createButton());
+    await waitFor(() => expect(useUiStore.getState().bulkRequest).toBe(null));
+    expect(api.parametersService.put).toHaveBeenLastCalledWith(
+      expect.objectContaining({ name: '/development/compass/AppServer/B' })
+    );
+  });
+
+  it('closes on Esc', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.keyboard('{Escape}');
+    expect(useUiStore.getState().bulkRequest).toBe(null);
+  });
+});
