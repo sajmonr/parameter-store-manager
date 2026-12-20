@@ -6,6 +6,7 @@ import type { NewParameterPrefill } from '../../state/ui';
 import useEscape from '../../hooks/useEscape';
 import { isSubmitShortcut } from '../../utils/keys';
 import { FORM_MODAL_WIDTH } from '../../utils/layout';
+import { notifySuccess } from '../../utils/notify';
 import { isValueValid } from '../../utils/parameterValue';
 import PartialFailureAlert from '../common/PartialFailureAlert';
 import ScrollModal from '../common/ScrollModal';
@@ -13,8 +14,8 @@ import CreatePreview from './CreatePreview';
 import FormFooter from './FormFooter';
 import NamingFields from './NamingFields';
 import ParameterFields, { initialValuesOf } from './ParameterFields';
+import type { FormValues } from './ParameterFields';
 import useCreateSubmit from './useCreateSubmit';
-import type { FormValues } from './useCreateSubmit';
 import useNaming from './useNaming';
 import styles from './ParameterForm.module.css';
 
@@ -55,9 +56,26 @@ const ParameterForm = ({
   };
   useEscape(close, open);
 
+  // Opens the first created parameter.
+  const finish = () => {
+    if (targets.length > 1) {
+      notifySuccess(`Created in ${targets.length} environments`, {
+        description: naming.naming.key
+      });
+    } else {
+      notifySuccess('Parameter created', { description: targets[0] });
+    }
+    uiActions.closeNewParameter();
+    uiActions.showCreatedParameter(targets[0]!);
+  };
+
   const onSubmit = () => {
     if (!ready || submitting) return;
-    submit(targets, naming.naming.key, form.getFieldsValue());
+    const values = form.getFieldsValue();
+    submit(
+      targets.map(name => ({ name, ...values })),
+      finish
+    );
   };
 
   return (

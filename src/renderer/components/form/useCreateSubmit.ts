@@ -1,15 +1,7 @@
 import { useState } from 'react';
-import type { EditableParameterType } from '../../../shared/parameterTypes';
+import type { PutParameterRequest } from '../../../main/endpoints/parameters/putParameter/putParameter.contract';
 import { useCreateParameters } from '../../state/parameters';
-import { uiActions } from '../../state/ui';
-import { notifyError, notifySuccess } from '../../utils/notify';
-
-export interface FormValues {
-  description: string;
-  type: EditableParameterType;
-  kmsKey: string;
-  value: string;
-}
+import { notifyError } from '../../utils/notify';
 
 // After a create of several parameters that partly failed.
 export interface Outcome {
@@ -19,46 +11,28 @@ export interface Outcome {
 
 const NO_NAMES: ReadonlySet<string> = new Set();
 
-// Creates the form's parameters. When some of several fail, the outcome
-// keeps what was created, so a retry creates only the rest.
+// Creates a dialog's parameters, never overwriting. When some of several
+// fail, the outcome keeps what was created, so a retry creates only the
+// rest; a single one that fails is reported in a notification.
 const useCreateSubmit = () => {
   const createParameters = useCreateParameters();
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const created = outcome?.created ?? NO_NAMES;
 
-  // Opens the first created parameter.
-  const finish = (targets: string[], key: string, all: string[]) => {
-    const [first] = targets.filter(name => all.includes(name));
-    if (targets.length > 1) {
-      notifySuccess(`Created in ${targets.length} environments`, {
-        description: key
-      });
-    } else {
-      notifySuccess('Parameter created', { description: first });
-    }
-    uiActions.closeNewParameter();
-    uiActions.showCreatedParameter(first!);
-  };
-
-  // `targets` are every name the form creates, `key` what they share.
-  const submit = (targets: string[], key: string, values: FormValues) => {
-    const pending = targets.filter(name => !created.has(name));
+  // `requests` are every parameter the dialog creates; `onCreated` runs once
+  // all of them exist.
+  const submit = (
+    requests: Omit<PutParameterRequest, 'overwrite'>[],
+    onCreated: () => void
+  ) => {
+    const pending = requests.filter(request => !created.has(request.name));
     void createParameters
-      .mutateAsync(
-        pending.map(name => ({
-          name,
-          description: values.description,
-          type: values.type,
-          kmsKey: values.kmsKey,
-          value: values.value,
-          overwrite: false
-        }))
-      )
+      .mutateAsync(pending.map(request => ({ ...request, overwrite: false })))
       .then(result => {
         const all = [...created, ...result.created];
         if (!result.failed.size) {
-          finish(targets, key, all);
-        } else if (targets.length === 1) {
+          onCreated();
+        } else if (requests.length === 1) {
           notifyError('Parameter was not created', undefined, {
             description: [...result.failed.values()][0]
           });
