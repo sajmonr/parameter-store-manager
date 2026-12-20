@@ -16,6 +16,7 @@ import ParameterBrowser from '../parameters/ParameterBrowser';
 import DetailHost from '../detail/DetailHost';
 import DeleteModal from '../delete/DeleteModal';
 import CopyModal from '../copy/CopyModal';
+import BulkCreateModal from '../form/BulkCreateModal';
 import NewParameterModal from '../form/NewParameterModal';
 import styles from './ParametersPage.module.css';
 
@@ -67,6 +68,7 @@ const ParametersPage = () => {
       <DeleteModal />
       <CopyModal />
       <NewParameterModal />
+      <BulkCreateModal />
     </Layout>
   );
 };

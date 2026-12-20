@@ -82,13 +82,18 @@ export const INITIAL_FOCUS = { 'data-initial-focus': true };
 // A form dialog's footer: a hint on the left, the buttons on the right.
 export const ModalFooter = ({
   hint,
+  hintType,
   children
 }: {
   hint: ReactNode;
+  // 'danger' when the hint says what to fix.
+  hintType?: 'danger';
   children: ReactNode;
 }) => (
   <Flex align="center" gap="small" className={styles.footer}>
-    <HintText className={styles.hint}>{hint}</HintText>
+    <HintText className={styles.hint} {...(hintType && { type: hintType })}>
+      {hint}
+    </HintText>
     {children}
   </Flex>
 );

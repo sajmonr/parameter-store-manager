@@ -1,10 +1,11 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { DEFAULT_STRUCTURE } from '../../../shared/structure';
 import type { Structure } from '../../../shared/structure';
 import * as api from '../../test/mockServices';
+import { saveSettingsAndApply } from '../../state/settingsChanges';
 import { getLocation, uiActions, useUiStore } from '../../state/ui';
 import type { NewParameterPrefill } from '../../state/ui';
 import type { Location } from '../../utils/location';
@@ -396,5 +397,19 @@ describe('Duplicate', () => {
   it('copies to a path otherwise', () => {
     setup({ prefill: { source: '/dev/app/Existing', ...source } });
     expect(pathField()).toHaveValue('/dev/app/Existing');
+  });
+
+  it('switches to path mode when grouping is turned off meanwhile', async () => {
+    setup(atService);
+    expect(keyField()).toHaveValue('AppServer/');
+    await act(() =>
+      saveSettingsAndApply({
+        ssmRegion: 'us-east-1',
+        kmsRegion: 'us-east-1',
+        structure: { ...structure, enabled: false }
+      })
+    );
+    expect(pathField()).toHaveValue('/development/compass/AppServer/');
+    expect(screen.queryByRole('combobox', { name: 'Service' })).toBeNull();
   });
 });

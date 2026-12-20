@@ -1,0 +1,43 @@
+/* The subtitle under the title, which the modal sets in bold. */
+.subtitle {
+  font-weight: normal;
+}
+
+/* The environments take what the service select leaves. */
+.environments {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The header's cells over the row's buttons: as wide as a button, plus the
+   gutter padding the row's columns get around theirs. */
+.buttonColumn {
+  box-sizing: content-box;
+  width: var(--ant-control-height);
+}
+
+/* A SecureString row's lock: an outlined gold button has a gold border but
+   no tint of its own. */
+.secure {
+  background: var(--ant-color-warning-bg);
+}
+
+/* A row's key field: its message, when it has one, is the only space under
+   the row. */
+.rowItem {
+  margin-bottom: 0;
+}
+
+.rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.kms {
+  margin-top: var(--ant-margin);
+}
+
+.alert {
+  margin-top: var(--ant-margin);
+}

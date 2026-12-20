@@ -7,6 +7,10 @@
   user-select: none;
 }
 
+.middle {
+  height: var(--ant-control-height);
+}
+
 .chip:hover {
   border-color: var(--ant-color-primary-hover);
 }

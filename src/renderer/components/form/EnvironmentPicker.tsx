@@ -8,6 +8,8 @@ interface EnvironmentPickerProps {
   environments: StructureEnvironment[];
   value: string[];
   onChange: (value: string[]) => void;
+  // 'middle' chips are as tall as a default input.
+  size?: 'small' | 'middle';
 }
 
 // One checkable chip per environment of the service. `onChange` gets the
@@ -15,7 +17,8 @@ interface EnvironmentPickerProps {
 const EnvironmentPicker = ({
   environments,
   value,
-  onChange
+  onChange,
+  size = 'small'
 }: EnvironmentPickerProps) => {
   const toggle = (segment: string, checked: boolean) =>
     onChange(
@@ -34,7 +37,11 @@ const EnvironmentPicker = ({
             align="center"
             gap="small"
             key={segment}
-            className={cx(styles.chip, checked && styles.checked)}
+            className={cx(
+              styles.chip,
+              size === 'middle' && styles.middle,
+              checked && styles.checked
+            )}
           >
             <Checkbox
               checked={checked}

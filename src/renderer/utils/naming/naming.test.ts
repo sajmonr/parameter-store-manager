@@ -6,6 +6,8 @@ import { folderSet } from '../paths';
 import {
   envsForService,
   initialNaming,
+  namingAtNode,
+  reconcileNaming,
   listEnvs,
   nameErrorText,
   missingFolders,
@@ -214,6 +216,70 @@ describe('switching modes', () => {
   });
 });
 
+describe('namingAtNode', () => {
+  it("starts at a Services node's service, folder and environment", () => {
+    expect(
+      namingAtNode(
+        {
+          view: 'services',
+          service: 'compass',
+          env: 'staging',
+          folder: 'AppServer/'
+        },
+        ctx
+      )
+    ).toMatchObject({
+      mode: 'structured',
+      service: 'compass',
+      envs: ['staging'],
+      key: 'AppServer/'
+    });
+  });
+
+  it('picks the first service with an environment node', () => {
+    expect(
+      namingAtNode(
+        { view: 'environments', env: 'staging', service: null, folder: '' },
+        ctx
+      )
+    ).toMatchObject({
+      mode: 'structured',
+      service: 'compass',
+      envs: ['staging'],
+      key: ''
+    });
+  });
+
+  it('parses a Paths folder that names an environment and a service', () => {
+    expect(
+      namingAtNode(
+        { view: 'paths', scope: '/development/compass/AppServer/' },
+        ctx
+      )
+    ).toMatchObject({
+      mode: 'structured',
+      service: 'compass',
+      envs: ['development'],
+      key: 'AppServer/'
+    });
+  });
+
+  it('uses path mode for any other Paths folder and for Other paths', () => {
+    expect(
+      namingAtNode({ view: 'paths', scope: '/development/' }, ctx)
+    ).toMatchObject({ mode: 'path', path: '/development/' });
+    expect(
+      namingAtNode({ view: 'services', other: true, folder: '' }, ctx)
+    ).toMatchObject({ mode: 'path', path: '/' });
+    expect(
+      namingAtNode(
+        { view: 'paths', scope: '/development/compass/' },
+        { ...ctx, structure: { ...structure, enabled: false } }
+      )
+    ).toMatchObject({ mode: 'path', path: '/development/compass/' });
+  });
+});
+
 describe('initialNaming', () => {
   it('starts at the service, environment and folder', () => {
     expect(
@@ -335,5 +401,60 @@ describe('name messages', () => {
   it('lists the environments to deselect', () => {
     expect(listEnvs(['staging'])).toBe('staging. Deselect it');
     expect(listEnvs(['dev', 'staging'])).toBe('dev, staging. Deselect them');
+  });
+});
+
+describe('reconcileNaming', () => {
+  const naming: Naming = {
+    mode: 'structured',
+    service: 'compass',
+    envs: ['development', 'staging'],
+    key: 'AppServer/',
+    path: ''
+  };
+
+  it('keeps a naming that still fits', () => {
+    expect(reconcileNaming(naming, ctx)).toBe(naming);
+  });
+
+  it('switches to path mode once grouping is off', () => {
+    expect(
+      reconcileNaming(naming, {
+        ...ctx,
+        structure: { ...structure, enabled: false }
+      })
+    ).toMatchObject({ mode: 'path', path: '/development/compass/AppServer/' });
+  });
+
+  it('drops environments the service no longer has', () => {
+    const fewer = {
+      ...ctx,
+      structure: {
+        ...structure,
+        services: [
+          { segment: 'compass', environments: ['development'] },
+          structure.services[1]!
+        ]
+      }
+    };
+    expect(reconcileNaming(naming, fewer).envs).toEqual(['development']);
+  });
+
+  it('moves to the first service with environments when its own has none', () => {
+    const gone = {
+      ...ctx,
+      structure: {
+        ...structure,
+        services: [
+          { segment: 'compass', environments: [] },
+          structure.services[1]!
+        ]
+      }
+    };
+    expect(reconcileNaming(naming, gone)).toMatchObject({
+      mode: 'structured',
+      service: 'billing',
+      envs: ['staging']
+    });
   });
 });

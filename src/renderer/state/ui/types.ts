@@ -2,6 +2,7 @@
 import type { EditableParameterType } from '../../../shared/parameterTypes';
 import type { CompareFilter } from '../../utils/compare';
 import type { Location, LocationView } from '../../utils/location';
+import type { Naming } from '../../utils/naming';
 
 export type Page = 'parameters' | 'importExport' | 'settings';
 
@@ -14,6 +15,8 @@ export interface NewParameterPrefill {
   source?: string;
   // The name to create instead, as a service, environment and key.
   target?: { service: string; env: string; key: string };
+  // Where to start instead of the location: a sidebar node's place.
+  naming?: Naming;
   description?: string;
   type?: EditableParameterType;
   kmsKey?: string;
@@ -28,6 +31,13 @@ export interface NewParameterRequest {
   id: number;
   // null for a blank form.
   prefill: NewParameterPrefill | null;
+}
+
+// One opening of Create multiple.
+export interface BulkCreateRequest {
+  id: number;
+  // Where it starts; null for the location.
+  naming: Naming | null;
 }
 
 // The copy dialog's starting point.
@@ -92,6 +102,8 @@ export interface UiState {
   copyRequest: CopyRequest | null;
   // null while the new-parameter dialog is closed.
   newRequest: NewParameterRequest | null;
+  // null while Create multiple is closed.
+  bulkRequest: BulkCreateRequest | null;
   // The section the Settings page shows; kept while the page is hidden.
   settingsSection: SettingsSection;
 }

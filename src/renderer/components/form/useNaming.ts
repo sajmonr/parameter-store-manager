@@ -10,6 +10,7 @@ import {
   NAME_ERRORS,
   nameErrorOf,
   nameErrorText,
+  reconcileNaming,
   suggestionsFor,
   targetsOf
 } from '../../utils/naming';
@@ -33,13 +34,20 @@ const useNaming = (
   const existingNames = useNameSet();
   const folders = useFolderSet();
 
-  const [naming, setNamingState] = useState<Naming>(() =>
-    initialNaming(
-      location,
-      context,
-      prefill?.source ?? null,
-      prefill?.target ?? null
-    )
+  const [draft, setNamingState] = useState<Naming>(
+    () =>
+      prefill?.naming ??
+      initialNaming(
+        location,
+        context,
+        prefill?.source ?? null,
+        prefill?.target ?? null
+      )
+  );
+  // The settings can change while the dialog is open or hidden.
+  const naming = useMemo(
+    () => reconcileNaming(draft, context),
+    [draft, context]
   );
   // Whether the user has left the key or path field since it was shown.
   const [left, setLeft] = useState(false);

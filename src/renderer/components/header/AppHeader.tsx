@@ -1,7 +1,7 @@
 import { Button, Flex, Layout, Tooltip } from 'antd';
-import { PlusOutlined, SyncOutlined } from '@ant-design/icons';
+import { SyncOutlined } from '@ant-design/icons';
 import { useParameters } from '../../state/parameters';
-import { uiActions } from '../../state/ui';
+import NewParameterButton from './NewParameterButton';
 import SearchInput from './SearchInput';
 import { SEARCH_MAX_WIDTH } from '../../utils/layout';
 import styles from './AppHeader.module.css';
@@ -19,13 +19,7 @@ const AppHeader = () => {
           <SearchInput />
         </Flex>
         <Flex flex="1 1 0" justify="flex-end" align="center" gap="small">
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => uiActions.openNewParameter()}
-          >
-            New parameter
-          </Button>
+          <NewParameterButton />
           <Tooltip title="Refresh">
             <Button
               aria-label="Refresh"

@@ -13,8 +13,15 @@ import { DESCRIPTION_PLACEHOLDER, KMS_KEY_LABEL } from '../../utils/labels';
 import { MAX_VALUE_LENGTH } from '../../utils/parameterValue';
 import { INITIAL_FOCUS } from '../common/ScrollModal';
 import KmsKeySelect from './KmsKeySelect';
-import type { FormValues } from './useCreateSubmit';
 import styles from './ParameterForm.module.css';
+
+// What the new-parameter form holds besides the name.
+export interface FormValues {
+  description: string;
+  type: EditableParameterType;
+  kmsKey: string;
+  value: string;
+}
 
 // The types a parameter can be saved as.
 export const editableTypeOptions: {
@@ -52,7 +59,8 @@ export const initialValuesOf = (
   kmsKey: prefill?.kmsKey || DEFAULT_KMS_KEY
 });
 
-const optional = (label: ReactNode) => (
+// A field label marked as optional.
+export const optional = (label: ReactNode) => (
   <>
     {label}&nbsp;<Typography.Text type="secondary">(optional)</Typography.Text>
   </>

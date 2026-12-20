@@ -1,15 +1,14 @@
-import { Flex, Form, Select, Typography } from 'antd';
-import {
-  AppstoreOutlined,
-  EditOutlined,
-  FolderAddOutlined
-} from '@ant-design/icons';
+import { Flex, Form, Typography } from 'antd';
+import { FolderAddOutlined } from '@ant-design/icons';
 import { useLocationContext } from '../../state/settings';
 import { envsForService, toPath, toStructured } from '../../utils/naming';
 import { breakable } from '../../utils/paths';
 import { environmentsOf, pathOf } from '../../utils/structure';
 import EnvironmentPicker from './EnvironmentPicker';
+import EnvironmentsLabel from './EnvironmentsLabel';
+import ModeSwitchLink from './ModeSwitchLink';
 import NameField from './NameField';
+import ServiceSelect from './ServiceSelect';
 import type { NamingState } from './useNaming';
 import styles from './ParameterForm.module.css';
 import Mono from '../common/Mono';
@@ -35,28 +34,17 @@ const NamingFields = ({ naming: state }: { naming: NamingState }) => {
   const canSwitch = structure.enabled && services.length > 0;
   const environments = environmentsOf(naming.service, structure);
   const noEnvs = structured && !naming.envs.length;
-  const allEnvs = naming.envs.length === environments.length;
 
   const switchLink = canSwitch && (
-    <Typography.Link
-      className={styles.switch}
+    <ModeSwitchLink
+      structured={structured}
       onClick={() => {
         setLeft(false);
         setNaming(
           structured ? toPath(naming, context) : toStructured(naming, context)
         );
       }}
-    >
-      {structured ? (
-        <>
-          <EditOutlined /> Use a custom path
-        </>
-      ) : (
-        <>
-          <AppstoreOutlined /> Use service and environment
-        </>
-      )}
-    </Typography.Link>
+    />
   );
 
   const prefixEnv =
@@ -78,38 +66,12 @@ const NamingFields = ({ naming: state }: { naming: NamingState }) => {
     </Flex>
   );
 
-  const environmentsLabel = (
-    <Flex
-      component="span"
-      align="baseline"
-      justify="space-between"
-      gap="var(--ant-margin-sm)"
-      className={styles.labelRow}
-    >
-      Environments
-      {environments.length > 1 && (
-        <Typography.Link
-          className={styles.labelAction}
-          onClick={() =>
-            setNaming({
-              ...naming,
-              envs: allEnvs ? [] : environments.map(e => e.segment)
-            })
-          }
-        >
-          {allEnvs ? 'Clear' : 'Select all'}
-        </Typography.Link>
-      )}
-    </Flex>
-  );
-
   return (
     <>
       {structured && (
         <>
           <Form.Item label="Service" required>
-            <Select
-              className={styles.mono}
+            <ServiceSelect
               value={naming.service}
               onChange={service =>
                 setNaming({
@@ -118,16 +80,16 @@ const NamingFields = ({ naming: state }: { naming: NamingState }) => {
                   envs: envsForService(service, naming.envs, structure)
                 })
               }
-              options={services.map(s => ({
-                value: s.segment,
-                label: s.segment
-              }))}
-              prefix={<AppstoreOutlined />}
-              aria-label="Service"
             />
           </Form.Item>
           <Form.Item
-            label={environmentsLabel}
+            label={
+              <EnvironmentsLabel
+                environments={environments}
+                selected={naming.envs}
+                onChange={envs => setNaming({ ...naming, envs })}
+              />
+            }
             required
             className={styles.wideLabel}
             validateStatus={noEnvs ? 'error' : undefined}
