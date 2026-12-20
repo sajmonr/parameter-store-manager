@@ -33,13 +33,15 @@ const useNaming = (
   const existingNames = useNameSet();
   const folders = useFolderSet();
 
-  const [naming, setNamingState] = useState<Naming>(() =>
-    initialNaming(
-      location,
-      context,
-      prefill?.source ?? null,
-      prefill?.target ?? null
-    )
+  const [naming, setNamingState] = useState<Naming>(
+    () =>
+      prefill?.naming ??
+      initialNaming(
+        location,
+        context,
+        prefill?.source ?? null,
+        prefill?.target ?? null
+      )
   );
   // Whether the user has left the key or path field since it was shown.
   const [left, setLeft] = useState(false);

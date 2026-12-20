@@ -170,6 +170,32 @@ export const initialNaming = (
   return namingAt(location, ctx, fallback.path) ?? fallback;
 };
 
+// Where something created from a sidebar node goes: the node's service,
+// environment and folder (a Services node's environment is the one it opens
+// on), a Paths folder that names both an environment and a service parsed
+// into them, or else path mode at the node's folder.
+export const namingAtNode = (
+  location: Location,
+  ctx: LocationContext
+): Naming => {
+  const fallback = pathNaming(location, ctx);
+  if (location.view === 'paths') {
+    const match = ctx.structure.enabled
+      ? matchFolderOrName(location.scope, ctx)
+      : null;
+    return match
+      ? {
+          ...fallback,
+          mode: 'structured',
+          service: match.service,
+          envs: [match.env],
+          key: match.key
+        }
+      : fallback;
+  }
+  return namingAt(location, ctx, fallback.path) ?? fallback;
+};
+
 // The environments the service keeps when switching to it: the selected ones
 // it also has, or else its first.
 export const envsForService = (

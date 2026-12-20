@@ -17,6 +17,7 @@ export const initialUiState: UiState = {
   pendingDelete: null,
   copyRequest: null,
   newRequest: null,
+  bulkRequest: null,
   settingsSection: 'aws'
 };
 

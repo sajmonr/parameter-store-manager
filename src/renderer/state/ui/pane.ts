@@ -1,7 +1,8 @@
-// The detail pane, the new-parameter dialog, the checked rows, compare mode and revealed values.
+// The detail pane, the create dialogs, the checked rows, compare mode and revealed values.
 import type { CompareFilter } from '../../utils/compare';
 import { toggleIn, withAll } from '../../utils/sets';
 import { get, initialUiState, set } from './store';
+import type { Naming } from '../../utils/naming';
 import type { NewParameterPrefill } from './types';
 
 export const selectParameter = (selectedName: string) => set({ selectedName });
@@ -18,6 +19,16 @@ export const openNewParameter = (
 };
 
 export const closeNewParameter = () => set({ newRequest: null });
+
+let bulkRequests = 0;
+
+// Opens Create multiple at `naming`, or at the location.
+export const openBulkCreate = (naming: Naming | null = null) => {
+  bulkRequests += 1;
+  set({ bulkRequest: { id: bulkRequests, naming } });
+};
+
+export const closeBulkCreate = () => set({ bulkRequest: null });
 
 export const closePane = () => set({ selectedName: null });
 

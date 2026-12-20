@@ -6,6 +6,7 @@ import { folderSet } from '../paths';
 import {
   envsForService,
   initialNaming,
+  namingAtNode,
   listEnvs,
   nameErrorText,
   missingFolders,
@@ -211,6 +212,70 @@ describe('switching modes', () => {
       envs: ['staging'],
       key: 'Thing'
     });
+  });
+});
+
+describe('namingAtNode', () => {
+  it("starts at a Services node's service, folder and environment", () => {
+    expect(
+      namingAtNode(
+        {
+          view: 'services',
+          service: 'compass',
+          env: 'staging',
+          folder: 'AppServer/'
+        },
+        ctx
+      )
+    ).toMatchObject({
+      mode: 'structured',
+      service: 'compass',
+      envs: ['staging'],
+      key: 'AppServer/'
+    });
+  });
+
+  it('picks the first service with an environment node', () => {
+    expect(
+      namingAtNode(
+        { view: 'environments', env: 'staging', service: null, folder: '' },
+        ctx
+      )
+    ).toMatchObject({
+      mode: 'structured',
+      service: 'compass',
+      envs: ['staging'],
+      key: ''
+    });
+  });
+
+  it('parses a Paths folder that names an environment and a service', () => {
+    expect(
+      namingAtNode(
+        { view: 'paths', scope: '/development/compass/AppServer/' },
+        ctx
+      )
+    ).toMatchObject({
+      mode: 'structured',
+      service: 'compass',
+      envs: ['development'],
+      key: 'AppServer/'
+    });
+  });
+
+  it('uses path mode for any other Paths folder and for Other paths', () => {
+    expect(
+      namingAtNode({ view: 'paths', scope: '/development/' }, ctx)
+    ).toMatchObject({ mode: 'path', path: '/development/' });
+    expect(
+      namingAtNode({ view: 'services', other: true, folder: '' }, ctx)
+    ).toMatchObject({ mode: 'path', path: '/' });
+    expect(
+      namingAtNode(
+        { view: 'paths', scope: '/development/compass/' },
+        { ...ctx, structure: { ...structure, enabled: false } }
+      )
+    ).toMatchObject({ mode: 'path', path: '/development/compass/' });
   });
 });
 
