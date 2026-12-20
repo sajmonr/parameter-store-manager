@@ -134,9 +134,9 @@ describe('Create multiple', () => {
     expect(dialog()).toHaveTextContent(
       'Keys are created under /{environment}/compass/Cache/'
     );
-    expect(dialog()).toHaveTextContent(
-      'SecureStrings are encrypted with alias/aws/ssm'
-    );
+    expect(
+      screen.getByRole('combobox', { name: 'KMS key' })
+    ).toBeInTheDocument();
     expect(footer()).toHaveTextContent('2 keys × 2 environments');
     expect(createButton()).toHaveTextContent('Create 4 parameters');
 
@@ -521,5 +521,43 @@ describe('Create multiple', () => {
     );
     expect(screen.queryByRole('checkbox', { name: 'staging' })).toBeNull();
     expect(createButton()).toHaveTextContent('Create 1 parameter');
+  });
+
+  it('asks for a KMS key once a row is a SecureString, and uses it for all', async () => {
+    const user = userEvent.setup();
+    api.kmsService.listAliases.mockResolvedValue([{ AliasName: 'alias/team' }]);
+    setup();
+    await user.type(keyField(1), 'A');
+    await user.type(valueField(1), 'a');
+    await user.type(keyField(2), 'B');
+    await user.type(valueField(2), 'b');
+    await user.type(keyField(3), 'C');
+    await user.type(valueField(3), 'c');
+    expect(screen.queryByRole('combobox', { name: 'KMS key' })).toBeNull();
+
+    await user.click(screen.getByRole('button', { name: 'SecureString 1' }));
+    await user.click(screen.getByRole('button', { name: 'SecureString 3' }));
+    const kms = screen.getByRole('combobox', { name: 'KMS key' });
+    await user.click(kms);
+    await user.click(
+      (await screen.findAllByText('alias/team')).find(el =>
+        el.closest('.ant-select-item-option')
+      )!
+    );
+    await user.click(createButton());
+
+    await waitFor(() =>
+      expect(api.parametersService.put).toHaveBeenCalledTimes(3)
+    );
+    const sent = api.parametersService.put.mock.calls.map(([request]) => [
+      request.name.split('/').pop(),
+      request.type,
+      request.kmsKey
+    ]);
+    expect(sent).toEqual([
+      ['A', 'SecureString', 'alias/team'],
+      ['B', 'String', 'alias/team'],
+      ['C', 'SecureString', 'alias/team']
+    ]);
   });
 });

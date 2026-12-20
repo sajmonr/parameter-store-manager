@@ -18,6 +18,7 @@ import {
   rowFailureText
 } from '../../utils/bulkCreate';
 import { isSubmitShortcut, submitShortcutLabel } from '../../utils/keys';
+import { KMS_KEY_LABEL } from '../../utils/labels';
 import { BULK_CREATE_MODAL_WIDTH } from '../../utils/layout';
 import { initialNaming, reconcileNaming } from '../../utils/naming';
 import type { Naming } from '../../utils/naming';
@@ -28,6 +29,7 @@ import PartialFailureAlert from '../common/PartialFailureAlert';
 import ScrollModal, { ModalFooter } from '../common/ScrollModal';
 import BulkPlaceFields from './BulkPlaceFields';
 import BulkRows from './BulkRows';
+import KmsKeySelect from './KmsKeySelect';
 import useBulkRows from './useBulkRows';
 import useCreateSubmit from './useCreateSubmit';
 import type { CreateRequest } from './useCreateSubmit';
@@ -43,8 +45,9 @@ interface Sent {
 const NO_FAILURES: ReadonlyMap<string, string> = new Map();
 
 // Create multiple: a place picked once, and a key and value per row. Every
-// row is created in every selected environment with the same value, no
-// description and the default KMS key. `start` is a sidebar node's place;
+// row is created in every selected environment with the same value and no
+// description; every SecureString uses the one KMS key picked below the
+// rows. `start` is a sidebar node's place;
 // without it the form starts at the location.
 const BulkCreateForm = ({
   start,
@@ -74,6 +77,9 @@ const BulkCreateForm = ({
     notifySingle: false
   });
   const [sent, setSent] = useState<Sent | null>(null);
+  // The one key every SecureString in the list is encrypted with.
+  const [kmsKey, setKmsKey] = useState(DEFAULT_KMS_KEY);
+  const anySecure = rows.some(row => row.secure);
   const failures = outcome?.failed ?? NO_FAILURES;
 
   // From the first create until the dialog closes, nothing can change what
@@ -140,7 +146,7 @@ const BulkCreateForm = ({
         type: row.secure ? PARAMETER_TYPE.SecureString : PARAMETER_TYPE.String,
         value: row.value,
         description: '',
-        kmsKey: DEFAULT_KMS_KEY
+        kmsKey
       })),
       place: placePathOf(naming, context)
     };
@@ -209,6 +215,20 @@ const BulkCreateForm = ({
       <Form layout="vertical" component="div" disabled={locked}>
         <BulkPlaceFields naming={naming} onChange={setNaming} locked={locked} />
         <BulkRows state={rowsState} messages={messages} />
+        {anySecure && (
+          <Form.Item
+            label={KMS_KEY_LABEL}
+            required
+            extra="Encrypts every SecureString in the list."
+            className={styles.kms}
+          >
+            <KmsKeySelect
+              value={kmsKey}
+              onChange={setKmsKey}
+              aria-label={KMS_KEY_LABEL}
+            />
+          </Form.Item>
+        )}
         {failedCount > 0 && sent && (
           <PartialFailureAlert
             verb="Created"

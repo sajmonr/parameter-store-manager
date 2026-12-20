@@ -34,6 +34,10 @@
   list-style: none;
 }
 
+.kms {
+  margin-top: var(--ant-margin);
+}
+
 .alert {
   margin-top: var(--ant-margin);
 }

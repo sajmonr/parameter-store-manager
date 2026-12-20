@@ -6,11 +6,8 @@ import {
   PlusOutlined,
   UnlockOutlined
 } from '@ant-design/icons';
-import { DEFAULT_KMS_KEY } from '../../../shared/parameterTypes';
 import type { BulkRow } from '../../utils/bulkCreate';
 import { MAX_VALUE_LENGTH } from '../../utils/parameterValue';
-import HintText from '../common/HintText';
-import Mono from '../common/Mono';
 import { INITIAL_FOCUS } from '../common/ScrollModal';
 import SectionLabel from '../common/SectionLabel';
 import type { BulkRowsState } from './useBulkRows';
@@ -107,7 +104,7 @@ const RowLine = ({
 );
 
 // One line per parameter: key, value, String or SecureString, and remove.
-// Below them, Add row, and the KMS key once a row is a SecureString.
+// Below them, Add row.
 const BulkRows = ({
   state,
   messages
@@ -153,14 +150,6 @@ const BulkRows = ({
       <Button type="dashed" icon={<PlusOutlined />} block onClick={state.add}>
         Add row
       </Button>
-      {rows.some(row => row.secure) && (
-        <HintText>
-          SecureStrings are encrypted with{' '}
-          <Mono type="secondary" size="small">
-            {DEFAULT_KMS_KEY}
-          </Mono>
-        </HintText>
-      )}
     </Flex>
   );
 };
