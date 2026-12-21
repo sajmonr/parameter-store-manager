@@ -13,6 +13,7 @@ import {
   hintOf,
   inEveryEnvironment,
   planOf,
+  selectionTipOf,
   sharedFolder,
   subtitleOf,
   summaryOf,
@@ -445,5 +446,152 @@ describe('the words', () => {
       description: 'd',
       overwrite: true
     });
+  });
+});
+
+describe('names outside the root and other places', () => {
+  const pathsRoot: Location = { view: 'paths', scope: '' };
+
+  it('copies names outside the root whole, under the root', () => {
+    const source = duplicateSourceOf(
+      ['XToken', 'YToken'],
+      rows(pathsRoot),
+      ctx
+    );
+    expect(source.base).toBe('/');
+    const byName = listOf([makeParameter('XToken'), makeParameter('YToken')]);
+    const p = plan(
+      source,
+      { service: '', text: defaultDestination(source, '/') },
+      byName
+    );
+    expect(statuses(p)).toEqual([
+      ['/Copy/XToken', 'new'],
+      ['/Copy/YToken', 'new']
+    ]);
+    const one = duplicateSourceOf(['XToken'], rows(pathsRoot), ctx);
+    expect(defaultDestination(one, '/')).toBe('/XTokenCopy');
+    expect(
+      destinationErrorOf({ service: '', text: '/XTokenCopy' }, one, ctx)
+    ).toBeNull();
+  });
+
+  it('copies only one source to a name two would share', () => {
+    const source = duplicateSourceOf(['/X', 'X'], rows(pathsRoot), ctx);
+    const byName = listOf([makeParameter('/X'), makeParameter('X')]);
+    const p = plan(source, { service: '', text: '/Copy/' }, byName);
+    expect(statuses(p)).toEqual([
+      ['/Copy/X', 'new'],
+      ['/Copy/X', 'skip:conflict']
+    ]);
+    expect(warningsOf(p, '')).toEqual([
+      "1 parameter won't be copied: another copy has the same name."
+    ]);
+  });
+
+  it('copies path to path under Other paths and with grouping off', () => {
+    const other: Location = { view: 'services', other: true, folder: '/x/' };
+    expect(duplicateSourceOf(['/x/a', '/x/b'], node(other), ctx)).toMatchObject(
+      {
+        mode: 'path',
+        base: '/x/'
+      }
+    );
+    const off = { ...ctx, structure: { ...structure, enabled: false } };
+    expect(duplicateSourceOf(dashboardNames, node(dashboard), off).mode).toBe(
+      'path'
+    );
+  });
+
+  it('works with a delimiter that has no root', () => {
+    const dotted: LocationContext = {
+      structure: { ...structure, enabled: false },
+      delimiter: '.'
+    };
+    const source = duplicateSourceOf(
+      ['app.db.Host', 'app.db.Port'],
+      rows(pathsRoot),
+      dotted
+    );
+    expect(source.base).toBe('app.db.');
+    expect(defaultDestination(source, '.')).toBe('app.dbCopy.');
+    expect(
+      destinationErrorOf({ service: '', text: 'app..x' }, source, dotted)?.text
+    ).toBe('Remove the empty folder (..).');
+    expect(
+      destinationErrorOf({ service: '', text: 'app.db' }, source, dotted)?.text
+    ).toBe('Choose a different folder.');
+  });
+});
+
+describe('sources that change', () => {
+  it("doesn't overwrite an original when copying a folder into itself", () => {
+    const names = [
+      '/development/compass/Folder/A',
+      '/development/compass/Folder/Copy/A'
+    ];
+    const byName = listOf(names.map(name => makeParameter(name)));
+    const source = duplicateSourceOf(
+      names,
+      node({ ...appServer, folder: 'Folder/' }),
+      ctx
+    );
+    const p = plan(
+      source,
+      { service: 'compass', text: 'Folder/Copy/' },
+      byName
+    );
+    expect(statuses(p)).toEqual([
+      ['Folder/Copy/A', 'skip:original'],
+      ['Folder/Copy/Copy/A', 'new']
+    ]);
+    expect(warningsOf(p, 'compass')).toEqual([
+      "1 parameter won't be copied: its copy would overwrite an original."
+    ]);
+  });
+
+  it('marks a source deleted since the dialog opened', () => {
+    const source = duplicateSourceOf(dashboardNames, node(dashboard), ctx);
+    const byName = listOf(
+      dashboardNames.slice(1).map(name => makeParameter(name))
+    );
+    const p = plan(
+      source,
+      { service: 'compass', text: 'AppServer/Copy/' },
+      byName
+    );
+    expect(statuses(p)[0]![1]).toBe('skip:missing');
+    expect(warningsOf(p, 'compass')).toEqual([
+      "1 parameter no longer exists and won't be copied."
+    ]);
+  });
+
+  it('shows no tag while the destination is invalid, whatever the source', () => {
+    const source = duplicateSourceOf(dashboardNames, node(dashboard), ctx);
+    const p = plan(source, { service: 'assessment', text: 'a b/' });
+    expect(statuses(p)[0]).toEqual(['', 'pending', 'pending', 'pending']);
+  });
+});
+
+describe('selectionTipOf', () => {
+  it('says what the checked rows copy, or why they cannot', () => {
+    expect(
+      selectionTipOf({ count: 2, everyEnvironment: true, block: null })
+    ).toBe('Copies 2 parameters: the checked keys in every environment');
+    expect(
+      selectionTipOf({ count: 1, everyEnvironment: false, block: null })
+    ).toBe('Copies the 1 checked parameter');
+    expect(
+      selectionTipOf({ count: 2, everyEnvironment: false, block: 'No.' })
+    ).toBe('No.');
+  });
+
+  it('sends the KMS key only for a SecureString', () => {
+    expect(
+      copyRequestOf({
+        source: makeParameter('/a', { KeyId: 'alias/aws/ssm' }),
+        target: '/b'
+      })
+    ).not.toHaveProperty('kmsKey');
   });
 });

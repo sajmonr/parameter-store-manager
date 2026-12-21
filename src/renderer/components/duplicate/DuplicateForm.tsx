@@ -1,10 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Button, Flex, Form } from 'antd';
 import { WarningFilled } from '@ant-design/icons';
 import type { PutParameterRequest } from '../../../main/endpoints/parameters/putParameter/putParameter.contract';
 import { useCopyValue, useParameters } from '../../state/parameters';
 import { useLocationContext } from '../../state/settings';
-import { uiActions } from '../../state/ui';
+import { uiActions, useUiStore } from '../../state/ui';
 import { useFolderSet, useLocation } from '../../state/views';
 import useEscape from '../../hooks/useEscape';
 import {
@@ -140,8 +140,16 @@ const DuplicateForm = ({
     uiActions.showCreatedParameter(shown.name);
   };
 
+  // A second ⌘↵ or click can come before the button shows it's busy.
+  const sending = useRef(false);
+  // A settings change can close the dialog while a try runs; what it
+  // returns then is for a dialog that is gone. Its request holds these
+  // names until then.
+  const isOpen = () => useUiStore.getState().duplicateRequest?.names === names;
+
   const onSubmit = async () => {
-    if (!ready) return;
+    if (!ready || sending.current) return;
+    sending.current = true;
     const next: Sent = sent ?? {
       plan: live,
       requests: live.copies.map(copyRequestOf),
@@ -151,7 +159,12 @@ const DuplicateForm = ({
     const requests = result
       ? next.requests.filter(({ name }) => result.failed.has(name))
       : next.requests;
-    const { copied, failed } = await save.mutateAsync({ requests });
+    const { copied, failed } = await save
+      .mutateAsync({ requests })
+      .finally(() => {
+        sending.current = false;
+      });
+    if (!isOpen()) return;
     const done = new Set([...(result?.done ?? []), ...copied]);
     if (failed.size) setResult({ done, failed });
     else finish(next);
@@ -160,7 +173,13 @@ const DuplicateForm = ({
   // A folder gets its trailing delimiter when the field is left.
   const onFieldFocus = (focused: boolean) => {
     const { text } = destination;
-    if (!focused && !source.single && text && !text.endsWith(delimiter)) {
+    if (
+      !focused &&
+      !error &&
+      !source.single &&
+      text &&
+      !text.endsWith(delimiter)
+    ) {
       setDestination({ ...destination, text: text + delimiter });
     }
   };

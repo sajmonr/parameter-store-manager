@@ -150,6 +150,10 @@ describe('Duplicate in the selection bar', () => {
       name: /Duplicate/
     });
     expect(duplicate).toBeDisabled();
+    await user.hover(duplicate.parentElement!);
+    expect(
+      await screen.findByText('Duplicate works within one service at a time.')
+    ).toBeInTheDocument();
   });
 
   it('copies any checked rows in the Paths view', async () => {

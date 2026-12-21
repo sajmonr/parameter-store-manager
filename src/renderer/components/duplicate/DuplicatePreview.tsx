@@ -156,6 +156,8 @@ const DuplicatePreview = ({
       columns={columns}
       dataSource={plan.rows}
       pagination={false}
+      // Many environments scroll sideways instead of squeezing the keys.
+      scroll={{ x: 'max-content' }}
       aria-label="Preview"
     />
   );

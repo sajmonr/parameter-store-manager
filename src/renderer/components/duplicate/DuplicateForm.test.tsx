@@ -11,6 +11,7 @@ import userEvent from '@testing-library/user-event';
 import { DEFAULT_STRUCTURE } from '../../../shared/structure';
 import type { Structure } from '../../../shared/structure';
 import * as api from '../../test/mockServices';
+import { saveSettingsAndApply } from '../../state/settingsChanges';
 import { uiActions, useUiStore } from '../../state/ui';
 import type { ParameterEntry } from '../../state/parameters';
 import type { Location } from '../../utils/location';
@@ -377,5 +378,100 @@ describe('Duplicate', () => {
         name: '/staging/compass/AppServer/DashboardCopy/Enabled'
       })
     );
+  });
+
+  it('can be confirmed once the values arrive', async () => {
+    let finish!: () => void;
+    api.parametersService.describe.mockReturnValue(
+      new Promise(resolve => {
+        finish = () =>
+          resolve({ parameters: dashboard.map(({ Value: _v, ...p }) => p) });
+      })
+    );
+    api.parametersService.getValues.mockResolvedValue({
+      parameters: dashboard,
+      invalidParameters: []
+    });
+    const { queryClient } = setup({
+      parameters: [
+        makeParameter('/development/compass/AppServer/Dashboard/Enabled', {
+          Value: undefined
+        }),
+        ...dashboard.slice(1)
+      ]
+    });
+    act(() => {
+      void queryClient.refetchQueries();
+    });
+    expect(
+      await within(dialog()).findByLabelText('Still loading')
+    ).toBeInTheDocument();
+    expect(duplicateButton()).toBeDisabled();
+
+    await act(async () => finish());
+    await waitFor(() =>
+      expect(previewRows()[0]).toEqual([
+        'AppServer/DashboardCopy/Enabled',
+        'New',
+        'New',
+        'New'
+      ])
+    );
+    expect(duplicateButton()).toBeEnabled();
+  });
+
+  it('says when nothing can be copied', () => {
+    setup({
+      parameters: dashboard.map(p => ({ ...p, Type: 'StringList' as const }))
+    });
+    expect(footer()).toHaveTextContent('Nothing can be copied.');
+    expect(duplicateButton()).toHaveTextContent(/^Duplicate$/);
+    expect(duplicateButton()).toBeDisabled();
+  });
+
+  it('sends the copies once on a double ⌘↵', async () => {
+    setup();
+    fireEvent.keyDown(field('Folder'), { key: 'Enter', metaKey: true });
+    fireEvent.keyDown(field('Folder'), { key: 'Enter', metaKey: true });
+    await waitFor(() =>
+      expect(useUiStore.getState().duplicateRequest).toBe(null)
+    );
+    expect(api.parametersService.put).toHaveBeenCalledTimes(4);
+  });
+
+  it('adds the trailing / only to a valid folder', async () => {
+    const user = userEvent.setup();
+    setup();
+    await user.clear(field('Folder'));
+    await user.type(field('Folder'), 'a b');
+    await user.tab();
+    expect(field('Folder')).toHaveValue('a b');
+    await user.clear(field('Folder'));
+    await user.type(field('Folder'), 'New');
+    await user.tab();
+    expect(field('Folder')).toHaveValue('New/');
+  });
+
+  it('closes when the services change, and ignores a try still running', async () => {
+    let resolve!: (value: { version: number }) => void;
+    api.parametersService.put.mockReturnValue(
+      new Promise(done => {
+        resolve = done;
+      })
+    );
+    setup();
+    fireEvent.keyDown(field('Folder'), { key: 'Enter', metaKey: true });
+    await act(() =>
+      saveSettingsAndApply({
+        ssmRegion: 'us-east-1',
+        kmsRegion: 'us-east-1',
+        structure: { ...structure, services: structure.services.slice(0, 1) }
+      })
+    );
+    expect(useUiStore.getState().duplicateRequest).toBe(null);
+    await act(async () => resolve({ version: 1 }));
+    // The finished try doesn't open a copy or clear the selection.
+    expect(useUiStore.getState().selectedName).toBe(null);
+    expect(useUiStore.getState().checked.names.size).toBe(4);
   });
 });

@@ -2,7 +2,11 @@
 // stays in its source's environment and keeps its value, type, KMS key and
 // description. These are its rules, without React.
 import type { PutParameterRequest } from '../../main/endpoints/parameters/putParameter/putParameter.contract';
-import { isEditableType, PARAMETER_TYPE } from '../../shared/parameterTypes';
+import {
+  isEditableType,
+  isSecureType,
+  PARAMETER_TYPE
+} from '../../shared/parameterTypes';
 import { compareLocale } from '../../shared/sort';
 import { isOtherLocation } from './location';
 import type { Location, LocationContext } from './location';
@@ -168,11 +172,17 @@ export const defaultDestination = (
   { single, base, mode }: DuplicateSource,
   delimiter: string
 ) => {
-  if (single) return base + COPY;
-  if (base && base !== rootFolder(delimiter)) {
+  const root = rootFolder(delimiter);
+  // SSM allows a name outside the root; its copy goes under it.
+  if (single) {
+    return mode === 'path' && !base.startsWith(root)
+      ? root + base + COPY
+      : base + COPY;
+  }
+  if (base && base !== root) {
     return `${base.slice(0, -delimiter.length)}${COPY}${delimiter}`;
   }
-  return `${mode === 'path' ? rootFolder(delimiter) : ''}${COPY}${delimiter}`;
+  return `${mode === 'path' ? root : ''}${COPY}${delimiter}`;
 };
 
 // A folder gets its trailing delimiter. '' stays the service's root.
@@ -251,8 +261,14 @@ export const targetKeyOf = (
   key: string,
   source: DuplicateSource,
   destination: string
-) =>
-  source.single ? destination : destination + key.slice(source.base.length);
+) => {
+  if (source.single) return destination;
+  // A name outside the root keeps all of itself under the destination.
+  const rest = key.startsWith(source.base)
+    ? key.slice(source.base.length)
+    : key;
+  return destination + rest;
+};
 
 export type CellStatus =
   | { kind: 'new' }
@@ -267,7 +283,17 @@ export type CellStatus =
   // The destination has an error, so there is no target yet.
   | { kind: 'pending' };
 
-export type SkipReason = 'environment' | 'stringList' | 'unreadable';
+export type SkipReason =
+  // The target service doesn't have the source's environment.
+  | 'environment'
+  | 'stringList'
+  | 'unreadable'
+  // The source was deleted since the dialog opened.
+  | 'missing'
+  // The target is one of the sources, which must stay as they are.
+  | 'original'
+  // Another source is copied to the same name.
+  | 'conflict';
 
 export interface PlanCell {
   status: CellStatus;
@@ -336,10 +362,21 @@ export const planOf = ({
     copies: [],
     copyEnvs: [],
     overwrites: 0,
-    skipped: { environment: 0, stringList: 0, unreadable: 0 },
+    skipped: {
+      environment: 0,
+      stringList: 0,
+      unreadable: 0,
+      missing: 0,
+      original: 0,
+      conflict: 0
+    },
     loading: 0
   };
   const copyEnvs = new Set<string>();
+  const originals = new Set(
+    [...source.names.values()].flatMap(envs => [...envs.values()])
+  );
+  const targets = new Set<string>();
 
   plan.rows = source.keys.map(key => {
     const targetKey = valid ? targetKeyOf(key, source, text) : '';
@@ -353,8 +390,7 @@ export const planOf = ({
     let secure = false;
     columns.forEach(env => {
       const name = sources.get(env) ?? null;
-      const entry = name ? byName.get(name) : undefined;
-      if (!name || !entry) {
+      if (!name) {
         cells.set(env, {
           status: { kind: 'none' },
           source: null,
@@ -362,7 +398,8 @@ export const planOf = ({
         });
         return;
       }
-      if (entry.Type === PARAMETER_TYPE.SecureString) secure = true;
+      const entry = byName.get(name);
+      if (entry?.Type === PARAMETER_TYPE.SecureString) secure = true;
       const target = !valid
         ? null
         : structured
@@ -374,14 +411,19 @@ export const planOf = ({
         plan.skipped[reason] += 1;
         cell({ kind: 'skip', reason });
       };
-      if (structured && !targetEnvs.has(env)) skip('environment');
+      // No tag means anything until the destination is valid.
+      if (!target) cell({ kind: 'pending' });
+      else if (!entry) skip('missing');
+      else if (structured && !targetEnvs.has(env)) skip('environment');
       else if (!isEditableType(entry.Type)) skip('stringList');
       else if (entry.Value === undefined && !loading) skip('unreadable');
       else if (entry.Value === undefined) {
         plan.loading += 1;
         cell({ kind: 'loading' });
-      } else if (!target) cell({ kind: 'pending' });
+      } else if (originals.has(target)) skip('original');
+      else if (targets.has(target)) skip('conflict');
       else {
+        targets.add(target);
         const existing = byName.get(target);
         if (existing) {
           plan.overwrites += 1;
@@ -422,7 +464,7 @@ export const copyRequestOf = ({
   // StringList sources are never copied.
   ...(isEditableType(source.Type) && { type: source.Type }),
   description: source.Description ?? '',
-  ...(source.KeyId && { kmsKey: source.KeyId }),
+  ...(isSecureType(source.Type) && source.KeyId && { kmsKey: source.KeyId }),
   overwrite: true
 });
 
@@ -489,7 +531,22 @@ export const warningsOf = (plan: DuplicatePlan, service: string) => {
       );
     }
   });
-  const { stringList, unreadable } = plan.skipped;
+  const { stringList, unreadable, missing, original, conflict } = plan.skipped;
+  if (missing) {
+    warnings.push(
+      `${parameters(missing)} no longer ${missing === 1 ? 'exists' : 'exist'} and won't be copied.`
+    );
+  }
+  if (original) {
+    warnings.push(
+      `${parameters(original)} won't be copied: ${original === 1 ? 'its copy' : 'their copies'} would overwrite an original.`
+    );
+  }
+  if (conflict) {
+    warnings.push(
+      `${parameters(conflict)} won't be copied: another copy has the same name.`
+    );
+  }
   if (stringList) {
     warnings.push(
       `${plural(stringList, 'StringList parameter')} won't be copied. StringList is not supported yet.`
@@ -529,8 +586,27 @@ export const skipReasonText = (
   ({
     environment: `${service} has no ${env} environment.`,
     stringList: 'StringList is not supported yet.',
-    unreadable: "Can't read the value."
+    unreadable: "Can't read the value.",
+    missing: 'It no longer exists.',
+    original: 'The copy would overwrite an original.',
+    conflict: 'Another copy has the same name.'
   })[reason];
+
+// The selection bar's tooltip: what Duplicate copies, or why it can't.
+export const selectionTipOf = ({
+  count,
+  everyEnvironment,
+  block
+}: {
+  count: number;
+  everyEnvironment: boolean;
+  block: string | null;
+}) => {
+  if (block) return block;
+  return everyEnvironment
+    ? `Copies ${plural(count, 'parameter')}: the checked keys in every environment`
+    : `Copies the ${plural(count, 'checked parameter')}`;
+};
 
 // Where the copies went, for the notification: the path up to the key or
 // folder, with {environment} for several environments.
