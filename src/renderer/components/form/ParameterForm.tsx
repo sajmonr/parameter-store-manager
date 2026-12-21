@@ -83,7 +83,7 @@ const ParameterForm = ({
       open={open}
       afterClose={afterClose}
       width={FORM_MODAL_WIDTH}
-      title={prefill?.source ? 'Duplicate parameter' : 'New parameter'}
+      title="New parameter"
       closable={!submitting}
       // A click outside doesn't drop the draft.
       mask={{ closable: false }}

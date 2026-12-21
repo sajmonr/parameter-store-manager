@@ -1,6 +1,7 @@
 // UI state shared by the header, folder tree, table and detail pane.
 import type { EditableParameterType } from '../../../shared/parameterTypes';
 import type { CompareFilter } from '../../utils/compare';
+import type { DuplicateOrigin } from '../../utils/duplicate';
 import type { Location, LocationView } from '../../utils/location';
 import type { Naming } from '../../utils/naming';
 
@@ -8,11 +9,9 @@ export type Page = 'parameters' | 'importExport' | 'settings';
 
 export type SettingsSection = 'aws' | 'services' | 'display';
 
-// The new-parameter form's starting values: when duplicating, or when
-// setting a key that's missing in an environment.
+// The new-parameter form's starting values: when setting a key that's
+// missing in an environment, or creating at a sidebar node.
 export interface NewParameterPrefill {
-  // The duplicated parameter; the form starts on its name with 'Copy' added.
-  source?: string;
   // The name to create instead, as a service, environment and key.
   target?: { service: string; env: string; key: string };
   // Where to start instead of the location: a sidebar node's place.
@@ -38,6 +37,13 @@ export interface BulkCreateRequest {
   id: number;
   // Where it starts; null for the location.
   naming: Naming | null;
+}
+
+// One opening of Duplicate: what it copies, fixed when it opens.
+export interface DuplicateRequest {
+  id: number;
+  names: string[];
+  origin: DuplicateOrigin;
 }
 
 // The copy dialog's starting point.
@@ -104,6 +110,8 @@ export interface UiState {
   newRequest: NewParameterRequest | null;
   // null while Create multiple is closed.
   bulkRequest: BulkCreateRequest | null;
+  // null while Duplicate is closed.
+  duplicateRequest: DuplicateRequest | null;
   // The section the Settings page shows; kept while the page is hidden.
   settingsSection: SettingsSection;
 }

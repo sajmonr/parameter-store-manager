@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { Dropdown, Flex } from 'antd';
+import { Dropdown, Flex, Tooltip } from 'antd';
 import { DeleteOutlined, PlusOutlined } from '@ant-design/icons';
 import { useLocationContext } from '../../state/settings';
 import { uiActions } from '../../state/ui';
 import { useMatcher } from '../../state/views';
 import { isServiceLocation, treePathOf } from '../../utils/location';
+import { duplicateBlockOf } from '../../utils/duplicate';
 import { namingAtNode } from '../../utils/naming';
 import { environmentsOfNames } from '../../utils/structure';
 import type { Location } from '../../utils/location';
@@ -13,7 +14,7 @@ import useEscape from '../../hooks/useEscape';
 import Mono from '../common/Mono';
 import styles from './FolderTree.module.css';
 import { CountText } from '../common/MetaText';
-import { CreateMultipleIcon } from '../form/icons';
+import { CreateMultipleIcon, DuplicateIcon } from '../form/icons';
 
 interface TreeNodeMenuProps {
   // Where the node goes; its tree is everything listed there.
@@ -26,7 +27,7 @@ interface TreeNodeMenuProps {
 }
 
 // A sidebar node's right-click menu, at the cursor: its path, creating at
-// the node, and deleting its tree. A Services node's tree is in every
+// the node, duplicating and deleting its tree. A Services node's tree is in every
 // environment, so it shows its folder within the service (or the service's
 // name) and the delete dialog lists the environments.
 const TreeNodeMenu = ({
@@ -44,6 +45,7 @@ const TreeNodeMenu = ({
   const path = treePathOf(location, context) || label;
   // Counted only while open: a tree has many nodes.
   const names = open ? treeNames(location) : [];
+  const duplicateBlock = duplicateBlockOf(names, location, context);
 
   const requestDelete = () =>
     uiActions.requestDelete({
@@ -95,6 +97,23 @@ const TreeNodeMenu = ({
             icon: <CreateMultipleIcon />,
             label: 'Create multiple'
           },
+          {
+            key: 'duplicate',
+            icon: <DuplicateIcon />,
+            disabled: !!duplicateBlock,
+            label: (
+              <Tooltip
+                // Nothing to say about an empty node.
+                title={names.length ? duplicateBlock : null}
+                placement="right"
+              >
+                <Flex component="span" justify="space-between" gap="middle">
+                  Duplicate folder
+                  <CountText count={names.length} />
+                </Flex>
+              </Tooltip>
+            )
+          },
           { type: 'divider' },
           {
             key: 'delete',
@@ -119,6 +138,14 @@ const TreeNodeMenu = ({
               break;
             case 'bulk':
               uiActions.openBulkCreate(namingAtNode(location, context));
+              break;
+            case 'duplicate':
+              uiActions.openDuplicate(names, {
+                location,
+                node: true,
+                filtered: !!query,
+                label: path
+              });
               break;
             default:
               requestDelete();

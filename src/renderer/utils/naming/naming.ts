@@ -107,28 +107,6 @@ const namingAt = (
   return null;
 };
 
-// A duplicate of `source`: its name unchanged, in structured mode when it
-// fits the structure and a grouped view is shown. The preview says it
-// already exists until the name, service or environment changes.
-const duplicateNaming = (
-  source: string,
-  location: Location,
-  { structure, delimiter }: LocationContext,
-  fallback: Naming
-): Naming => {
-  const match = parse(source, structure, delimiter);
-  if (match && location.view !== 'paths') {
-    return {
-      mode: 'structured',
-      service: match.service,
-      envs: [match.env],
-      key: match.key,
-      path: source
-    };
-  }
-  return { ...fallback, path: source };
-};
-
 // Path mode at the location's folder, with the first service that has
 // environments picked for a switch to structured mode.
 const pathNaming = (location: Location, ctx: LocationContext): Naming => {
@@ -147,12 +125,11 @@ const pathNaming = (location: Location, ctx: LocationContext): Naming => {
   };
 };
 
-// The form's start: a `target` key in one environment, the duplicated
-// parameter's name, or the place the user is at.
+// The form's start: a `target` key in one environment, or the place the
+// user is at.
 export const initialNaming = (
   location: Location,
   ctx: LocationContext,
-  source: string | null,
   target: { service: string; env: string; key: string } | null = null
 ): Naming => {
   const { structure, delimiter } = ctx;
@@ -166,7 +143,6 @@ export const initialNaming = (
     };
   }
   const fallback = pathNaming(location, ctx);
-  if (source !== null) return duplicateNaming(source, location, ctx, fallback);
   return namingAt(location, ctx, fallback.path) ?? fallback;
 };
 

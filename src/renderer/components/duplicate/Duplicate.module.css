@@ -1,0 +1,32 @@
+/* The subtitle under the title, which the modal sets in bold. */
+.subtitle {
+  font-weight: normal;
+}
+
+/* From: a read-only well, so it doesn't read as a field. */
+.from {
+  padding: var(--ant-padding-xs) var(--ant-padding-sm);
+  border: var(--ant-line-width) var(--ant-line-type) var(--ant-color-border);
+  border-radius: var(--ant-border-radius);
+  background: var(--ant-color-fill-alter);
+}
+
+.fromName {
+  min-width: 0;
+}
+
+/* The path up to the service stays on one line in front of the field. */
+.prefix {
+  white-space: nowrap;
+}
+
+/* The field takes what the prefix leaves. */
+.grow {
+  flex: 1;
+  min-width: 0;
+}
+
+.warnings,
+.alert {
+  margin-top: var(--ant-margin);
+}

@@ -365,40 +365,7 @@ describe('ParameterForm in structured mode', () => {
   });
 });
 
-describe('Duplicate', () => {
-  const source = {
-    description: 'desc',
-    type: 'SecureString' as const,
-    kmsKey: 'alias/custom',
-    value: 'secret'
-  };
-
-  it('copies into the source service and environment, under its own name', async () => {
-    const user = userEvent.setup();
-    setup({
-      ...atService,
-      prefill: { source: '/staging/compass/AppServer/Port', ...source }
-    });
-    expect(screen.getByText('Duplicate parameter')).toBeInTheDocument();
-    expect(keyField()).toHaveValue('AppServer/Port');
-    expect(screen.getByRole('checkbox', { name: 'staging' })).toBeChecked();
-    expect(screen.getByText('alias/custom')).toBeInTheDocument();
-    // The source itself, until the name changes.
-    expect(
-      screen.getByRole('button', { name: 'Create parameter' })
-    ).toBeDisabled();
-
-    await user.type(keyField(), 'Alt');
-    expect(
-      screen.getByRole('button', { name: 'Create parameter' })
-    ).toBeEnabled();
-  });
-
-  it('copies to a path otherwise', () => {
-    setup({ prefill: { source: '/dev/app/Existing', ...source } });
-    expect(pathField()).toHaveValue('/dev/app/Existing');
-  });
-
+describe('settings changes', () => {
   it('switches to path mode when grouping is turned off meanwhile', async () => {
     setup(atService);
     expect(keyField()).toHaveValue('AppServer/');

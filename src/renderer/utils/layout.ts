@@ -81,6 +81,14 @@ export const FORM_MODAL_WIDTH = 520;
 // Create multiple, and its service select beside the environments.
 export const BULK_CREATE_MODAL_WIDTH = 680;
 export const BULK_SERVICE_SELECT_WIDTH = 200;
+
+// Duplicate: the dialog, its service select, and the From and To labels.
+export const DUPLICATE_MODAL_WIDTH = 760;
+export const DUPLICATE_SERVICE_SELECT_WIDTH = 260;
+export const DUPLICATE_LABEL_WIDTH = 56;
+
+// The most existing folders Duplicate offers under its destination.
+export const DUPLICATE_SUGGESTIONS = 6;
 export const SET_MISSING_MENU_WIDTH = 300;
 
 // Below this width the detail pane becomes a drawer.

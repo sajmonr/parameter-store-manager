@@ -136,21 +136,18 @@ describe('ParameterDetail', () => {
     expect(api.parametersService.delete).not.toHaveBeenCalled();
   });
 
-  it('opens a prefilled form on Duplicate', async () => {
+  it('opens Duplicate for the parameter', async () => {
     const user = userEvent.setup();
     setup();
     await user.click(screen.getByRole('button', { name: 'More actions' }));
     await user.click(
       await screen.findByRole('menuitem', { name: /Duplicate/ })
     );
-    expect(useUiStore.getState().newRequest?.prefill).toEqual({
-      source: '/dev/app/Password',
-      description: 'Login',
-      type: 'SecureString',
-      kmsKey: 'alias/aws/ssm',
-      value: 'value of /dev/app/Password'
+    expect(useUiStore.getState().duplicateRequest).toMatchObject({
+      names: ['/dev/app/Password'],
+      origin: { node: false, filtered: false }
     });
-    expect(screen.getByText('Duplicate parameter')).toBeInTheDocument();
+    expect(useUiStore.getState().newRequest).toBe(null);
   });
 
   it('closes the actions menu on Esc without closing the pane', async () => {
@@ -332,6 +329,62 @@ describe('ParameterDetail with the structure', () => {
     expect(
       within(dialog).getByRole('checkbox', { name: 'production' })
     ).toBeChecked();
+  });
+
+  it('duplicates the key in every environment from the Services view', async () => {
+    const user = userEvent.setup();
+    setupWith(devPort.Name);
+    uiActions.setLocation({
+      view: 'services',
+      service: 'compass',
+      env: 'development',
+      folder: ''
+    });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Duplicate/ })
+    );
+    expect(useUiStore.getState().duplicateRequest?.names).toEqual([
+      devPort.Name,
+      stagingPort.Name
+    ]);
+  });
+
+  it('duplicates only the parameter from the Environments view', async () => {
+    const user = userEvent.setup();
+    setupWith(devPort.Name);
+    uiActions.setLocation({
+      view: 'environments',
+      env: 'development',
+      service: 'compass',
+      folder: ''
+    });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: /Duplicate/ })
+    );
+    expect(useUiStore.getState().duplicateRequest?.names).toEqual([
+      devPort.Name
+    ]);
+  });
+
+  it("doesn't duplicate a StringList", async () => {
+    const user = userEvent.setup();
+    const list = makeParameter('/development/compass/List', {
+      Type: 'StringList',
+      Value: 'a,b'
+    });
+    const queryClient = createTestState({
+      parameters: [list],
+      settings: { structure }
+    });
+    uiActions.selectParameter(list.Name);
+    renderWithProviders(<DetailHost narrow={false} />, { queryClient });
+    await user.click(screen.getByRole('button', { name: 'More actions' }));
+    const item = await screen.findByRole('menuitem', { name: /Duplicate/ });
+    expect(item).toHaveAttribute('aria-disabled', 'true');
+    await user.click(item);
+    expect(useUiStore.getState().duplicateRequest).toBe(null);
   });
 
   it("doesn't offer copying from a StringList", async () => {
