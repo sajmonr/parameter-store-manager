@@ -3,6 +3,7 @@ import type { CompareFilter } from '../../utils/compare';
 import { toggleIn, withAll } from '../../utils/sets';
 import { get, initialUiState, set } from './store';
 import type { Naming } from '../../utils/naming';
+import type { DuplicateOrigin } from '../../utils/duplicate';
 import type { NewParameterPrefill } from './types';
 
 export const selectParameter = (selectedName: string) => set({ selectedName });
@@ -10,7 +11,8 @@ export const selectParameter = (selectedName: string) => set({ selectedName });
 let newRequests = 0;
 
 // Opens the new-parameter dialog over whatever the pane shows. `prefill`
-// when duplicating or setting a missing value, or null for a blank form.
+// when setting a missing value or creating at a node, or null for a blank
+// form.
 export const openNewParameter = (
   prefill: NewParameterPrefill | null = null
 ) => {
@@ -29,6 +31,16 @@ export const openBulkCreate = (naming: Naming | null = null) => {
 };
 
 export const closeBulkCreate = () => set({ bulkRequest: null });
+
+let duplicateRequests = 0;
+
+// Opens Duplicate for `names`, which stay what it copies until it closes.
+export const openDuplicate = (names: string[], origin: DuplicateOrigin) => {
+  duplicateRequests += 1;
+  set({ duplicateRequest: { id: duplicateRequests, names, origin } });
+};
+
+export const closeDuplicate = () => set({ duplicateRequest: null });
 
 export const closePane = () => set({ selectedName: null });
 

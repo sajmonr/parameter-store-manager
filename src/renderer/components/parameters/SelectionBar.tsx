@@ -1,13 +1,17 @@
 import { Button, Tooltip, Flex } from 'antd';
 import { CloseOutlined } from '@ant-design/icons';
 import { uiActions } from '../../state/ui';
+import { useDuplicateOf } from '../../state/views';
+import { selectionTipOf } from '../../utils/duplicate';
+import { DuplicateIcon } from '../form/icons';
 import styles from './SelectionBar.module.css';
 import NeutralBadge from '../common/NeutralBadge';
 
 // The actions for the checked rows, in a small card at the end of the
 // breadcrumb row while there are any. Move and Copy to environment will join
-// Delete here.
+// Duplicate and Delete here.
 const SelectionBar = ({ checked }: { checked: string[] }) => {
+  const duplicate = useDuplicateOf(checked);
   if (!checked.length) return null;
   return (
     <NeutralBadge solid count={checked.length} overflowCount={9999}>
@@ -26,6 +30,26 @@ const SelectionBar = ({ checked }: { checked: string[] }) => {
             aria-label="Clear selection"
             onClick={uiActions.clearChecked}
           />
+        </Tooltip>
+        <Tooltip
+          title={selectionTipOf({
+            ...duplicate,
+            count: duplicate.names.length
+          })}
+        >
+          {/* A disabled button gets no hover, so the tooltip, which says
+              why, goes on a wrapper. */}
+          <span>
+            <Button
+              type="text"
+              size="small"
+              icon={<DuplicateIcon />}
+              disabled={!!duplicate.block}
+              onClick={duplicate.open}
+            >
+              Duplicate
+            </Button>
+          </span>
         </Tooltip>
         <Button
           type="text"

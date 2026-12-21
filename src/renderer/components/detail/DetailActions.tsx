@@ -1,8 +1,7 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, Dropdown, Flex, Space, Tooltip } from 'antd';
 import type { MenuProps } from 'antd';
 import {
-  BlockOutlined,
   DeleteOutlined,
   EditOutlined,
   EllipsisOutlined,
@@ -11,7 +10,8 @@ import {
 import { isEditableType } from '../../../shared/parameterTypes';
 import type { ParameterEntry } from '../../state/parameters';
 import { uiActions } from '../../state/ui';
-import { useCopyTargets } from '../../state/views';
+import { useCopyTargets, useDuplicateOf } from '../../state/views';
+import { DuplicateIcon } from '../form/icons';
 import useEscape from '../../hooks/useEscape';
 import styles from './DetailActions.module.css';
 
@@ -34,16 +34,9 @@ const DetailActions = ({ parameter, onEdit }: DetailActionsProps) => {
   const disabled = !editable || unreadable;
   const unsupported = `${type} is not supported yet`;
 
-  const duplicate = () => {
-    if (!editable) return;
-    uiActions.openNewParameter({
-      source: parameter.Name,
-      description: parameter.Description || '',
-      type,
-      kmsKey: parameter.KeyId,
-      value: parameter.Value || ''
-    });
-  };
+  // In the Services view, the key in every environment.
+  const names = useMemo(() => [parameter.Name], [parameter.Name]);
+  const duplicate = useDuplicateOf(names);
 
   let copyReason: string | undefined;
   if (!editable) copyReason = unsupported;
@@ -52,9 +45,13 @@ const DetailActions = ({ parameter, onEdit }: DetailActionsProps) => {
   const items: MenuProps['items'] = [
     {
       key: 'duplicate',
-      icon: <BlockOutlined />,
-      label: 'Duplicate',
-      disabled
+      icon: <DuplicateIcon />,
+      label: (
+        <Tooltip title={editable ? undefined : unsupported} placement="right">
+          <span>Duplicate</span>
+        </Tooltip>
+      ),
+      disabled: !editable
     },
     ...(copyable
       ? [
@@ -74,7 +71,7 @@ const DetailActions = ({ parameter, onEdit }: DetailActionsProps) => {
 
   const onMenuClick: MenuProps['onClick'] = ({ key }) => {
     setMenuOpen(false);
-    if (key === 'duplicate') duplicate();
+    if (key === 'duplicate' && editable) duplicate.open();
     if (key === 'copy') uiActions.openCopyDialog(parameter.Name);
   };
 

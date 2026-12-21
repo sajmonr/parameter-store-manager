@@ -21,11 +21,16 @@ export const saveSettingsAndApply = async (values: Partial<Settings>) => {
   if (delimiterChanged) uiActions.collapseAll();
   // Only a service compares environments.
   if (!after.structure.enabled) uiActions.setCompare(false);
+  // Duplicate read its sources with the structure it opened with.
+  if (JSON.stringify(after.structure) !== JSON.stringify(before.structure)) {
+    uiActions.closeDuplicate();
+  }
   if (sourceChanged) uiActions.clearRevealed();
   if (sourceChanged || delimiterChanged) {
     uiActions.closePane();
     uiActions.closeNewParameter();
     uiActions.closeBulkCreate();
+    uiActions.closeDuplicate();
     uiActions.resetLocation();
   }
 };

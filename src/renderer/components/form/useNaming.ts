@@ -37,12 +37,7 @@ const useNaming = (
   const [draft, setNamingState] = useState<Naming>(
     () =>
       prefill?.naming ??
-      initialNaming(
-        location,
-        context,
-        prefill?.source ?? null,
-        prefill?.target ?? null
-      )
+      initialNaming(location, context, prefill?.target ?? null)
   );
   // The settings can change while the dialog is open or hidden.
   const naming = useMemo(

@@ -3,6 +3,7 @@ import type { KeyboardEvent } from 'react';
 import { Input, Tooltip, Flex } from 'antd';
 import { FolderOutlined } from '@ant-design/icons';
 import type { Suggestion } from '../../utils/naming';
+import { INITIAL_FOCUS } from '../common/ScrollModal';
 import styles from './NameField.module.css';
 import Mono from '../common/Mono';
 import MetaText from '../common/MetaText';
@@ -15,6 +16,10 @@ interface NameFieldProps {
   error: boolean;
   onFocusChange: (focused: boolean) => void;
   placeholder?: string;
+  // The field a ScrollModal focuses when it opens.
+  initialFocus?: boolean;
+  // One line that grows as the name wraps, instead of two.
+  compact?: boolean;
   'aria-label': string;
 }
 
@@ -30,6 +35,8 @@ const NameField = ({
   error,
   onFocusChange,
   placeholder,
+  initialFocus = false,
+  compact = false,
   'aria-label': ariaLabel
 }: NameFieldProps) => {
   const listId = useId();
@@ -109,10 +116,11 @@ const NameField = ({
           setFocus(true);
         }}
         onBlur={() => setFocus(false)}
-        rows={2}
+        {...(compact ? { autoSize: { minRows: 1, maxRows: 4 } } : { rows: 2 })}
         placeholder={placeholder}
         status={error ? 'error' : undefined}
         spellCheck={false}
+        {...(initialFocus && INITIAL_FOCUS)}
         aria-label={ariaLabel}
         role="combobox"
         aria-autocomplete="list"

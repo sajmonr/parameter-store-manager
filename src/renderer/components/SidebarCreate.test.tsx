@@ -68,6 +68,7 @@ describe('creating from the sidebar menu', () => {
     expect(items).toEqual([
       'Create parameter',
       'Create multiple',
+      'Duplicate folder2',
       'Delete tree2'
     ]);
     expect(menu.textContent).not.toMatch(/…/);

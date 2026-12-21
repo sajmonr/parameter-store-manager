@@ -75,7 +75,7 @@ describe('ui state', () => {
   it('opens the new form with a prefill, over the open pane', () => {
     setup();
     uiActions.selectParameter('/dev/app/Title');
-    const prefill = { source: '/dev/Title' };
+    const prefill = { value: 'v' };
     uiActions.openNewParameter(prefill);
     expect(ui().newRequest?.prefill).toBe(prefill);
     expect(ui().selectedName).toBe('/dev/app/Title');

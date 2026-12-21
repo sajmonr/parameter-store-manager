@@ -18,6 +18,7 @@ export const initialUiState: UiState = {
   copyRequest: null,
   newRequest: null,
   bulkRequest: null,
+  duplicateRequest: null,
   settingsSection: 'aws'
 };
 

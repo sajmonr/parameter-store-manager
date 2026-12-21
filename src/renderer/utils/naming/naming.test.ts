@@ -290,8 +290,7 @@ describe('initialNaming', () => {
           env: 'production',
           folder: 'Db/'
         },
-        ctx,
-        null
+        ctx
       )
     ).toMatchObject({
       mode: 'structured',
@@ -305,61 +304,25 @@ describe('initialNaming', () => {
     expect(
       initialNaming(
         { view: 'environments', env: 'staging', service: null, folder: '' },
-        ctx,
-        null
+        ctx
       )
     ).toMatchObject({ mode: 'structured', service: 'compass', key: '' });
   });
 
   it('starts in path mode in Paths, Other paths and with grouping off', () => {
+    expect(initialNaming({ view: 'paths', scope: '/a/' }, ctx)).toMatchObject({
+      mode: 'path',
+      path: '/a/'
+    });
     expect(
-      initialNaming({ view: 'paths', scope: '/a/' }, ctx, null)
-    ).toMatchObject({ mode: 'path', path: '/a/' });
-    expect(
-      initialNaming(
-        { view: 'services', other: true, folder: '/random/' },
-        ctx,
-        null
-      )
+      initialNaming({ view: 'services', other: true, folder: '/random/' }, ctx)
     ).toMatchObject({ mode: 'path', path: '/random/' });
     expect(
       initialNaming(
         { view: 'paths', scope: '' },
-        { ...ctx, structure: { ...structure, enabled: false } },
-        null
+        { ...ctx, structure: { ...structure, enabled: false } }
       )
     ).toMatchObject({ mode: 'path', path: '/' });
-  });
-
-  it('duplicates into the source service and environment outside Paths', () => {
-    const location = {
-      view: 'services' as const,
-      service: 'billing',
-      env: 'production',
-      folder: ''
-    };
-    expect(
-      initialNaming(location, ctx, '/staging/compass/AppServer/Port')
-    ).toMatchObject({
-      mode: 'structured',
-      service: 'compass',
-      envs: ['staging'],
-      key: 'AppServer/Port'
-    });
-    expect(initialNaming(location, ctx, '/random/Thing')).toMatchObject({
-      mode: 'path',
-      path: '/random/Thing'
-    });
-    expect(
-      initialNaming(
-        { view: 'paths', scope: '' },
-        ctx,
-        '/staging/compass/AppServer/Port'
-      )
-    ).toMatchObject({
-      mode: 'path',
-      path: '/staging/compass/AppServer/Port'
-    });
   });
 });
 
@@ -370,15 +333,15 @@ describe('initialNaming with a target', () => {
       env: 'production',
       key: 'Integrations/Stripe/SecretKey'
     };
-    expect(
-      initialNaming({ view: 'paths', scope: '/a/' }, ctx, null, target)
-    ).toEqual({
-      mode: 'structured',
-      service: 'compass',
-      envs: ['production'],
-      key: 'Integrations/Stripe/SecretKey',
-      path: '/production/compass/Integrations/Stripe/SecretKey'
-    });
+    expect(initialNaming({ view: 'paths', scope: '/a/' }, ctx, target)).toEqual(
+      {
+        mode: 'structured',
+        service: 'compass',
+        envs: ['production'],
+        key: 'Integrations/Stripe/SecretKey',
+        path: '/production/compass/Integrations/Stripe/SecretKey'
+      }
+    );
   });
 });
 

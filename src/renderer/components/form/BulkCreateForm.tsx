@@ -63,7 +63,7 @@ const BulkCreateForm = ({
   const location = useLocation();
   const existing = useNameSet();
   const [draft, setNaming] = useState<Naming>(
-    () => start ?? initialNaming(location, context, null)
+    () => start ?? initialNaming(location, context)
   );
   // The settings can change while the dialog is open or hidden.
   const naming = useMemo(
