@@ -86,6 +86,8 @@ export const BULK_SERVICE_SELECT_WIDTH = 200;
 export const DUPLICATE_MODAL_WIDTH = 760;
 export const DUPLICATE_SERVICE_SELECT_WIDTH = 260;
 export const DUPLICATE_LABEL_WIDTH = 56;
+// Each environment's column in Duplicate's preview.
+export const DUPLICATE_STATUS_COLUMN_WIDTH = 132;
 
 // The most existing folders Duplicate offers under its destination.
 export const DUPLICATE_SUGGESTIONS = 6;

@@ -8,6 +8,7 @@ import {
 import { useLocationContext } from '../../state/settings';
 import { skipReasonText } from '../../utils/duplicate';
 import type { DuplicatePlan, PlanCell, PlanRow } from '../../utils/duplicate';
+import { DUPLICATE_STATUS_COLUMN_WIDTH } from '../../utils/layout';
 import { breakable } from '../../utils/paths';
 import { environmentColor } from '../../utils/structure';
 import EnvironmentLabel from '../common/EnvironmentLabel';
@@ -114,17 +115,25 @@ const DuplicatePreview = ({
           <MetaText tone="tertiary" style={{ font: 'inherit' }}>
             {breakable(row.folder, delimiter)}
           </MetaText>
-          {breakable(row.rest, delimiter)} {row.secure && <SecureLockIcon />}
+          {breakable(row.rest, delimiter)}
+          {row.secure && (
+            <>
+              {' '}
+              <SecureLockIcon />
+            </>
+          )}
         </Mono>
       )
     },
     ...plan.columns.map(env => ({
       key: env || 'status',
+      width: DUPLICATE_STATUS_COLUMN_WIDTH,
       title: structured ? (
         <Typography.Text disabled={plan.missing.includes(env)}>
           <EnvironmentLabel
             color={environmentColor(structure, env)}
             name={env}
+            ellipsis
           />
         </Typography.Text>
       ) : (

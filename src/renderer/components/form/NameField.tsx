@@ -18,6 +18,8 @@ interface NameFieldProps {
   placeholder?: string;
   // The field a ScrollModal focuses when it opens.
   initialFocus?: boolean;
+  // One line that grows as the name wraps, instead of two.
+  compact?: boolean;
   'aria-label': string;
 }
 
@@ -34,6 +36,7 @@ const NameField = ({
   onFocusChange,
   placeholder,
   initialFocus = false,
+  compact = false,
   'aria-label': ariaLabel
 }: NameFieldProps) => {
   const listId = useId();
@@ -113,7 +116,7 @@ const NameField = ({
           setFocus(true);
         }}
         onBlur={() => setFocus(false)}
-        rows={2}
+        {...(compact ? { autoSize: { minRows: 1, maxRows: 4 } } : { rows: 2 })}
         placeholder={placeholder}
         status={error ? 'error' : undefined}
         spellCheck={false}

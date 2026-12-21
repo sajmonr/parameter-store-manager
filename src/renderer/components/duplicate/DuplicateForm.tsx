@@ -249,7 +249,7 @@ const DuplicateForm = ({
           help={error?.text}
           extra={error ? undefined : hintOf(source)}
         >
-          <Flex align="baseline" gap="small">
+          <Flex align="center" gap="small">
             {prefix && (
               <Mono type="secondary" className={styles.prefix}>
                 {prefix}
@@ -263,6 +263,7 @@ const DuplicateForm = ({
                 error={!!error && !error.muted}
                 onFocusChange={onFieldFocus}
                 initialFocus
+                compact
                 aria-label={fieldLabel}
               />
             </div>
