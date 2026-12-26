@@ -21,6 +21,7 @@ import {
 } from '../../utils/layout';
 import { cx } from '../../utils/classNames';
 import { flushTableTheme } from '../../theme';
+import SelectionBar from './SelectionBar';
 import useArrowNavigation from './useArrowNavigation';
 import useTableColumns from './useTableColumns';
 
@@ -34,7 +35,8 @@ interface ParameterTableProps {
 }
 
 // A row's checkbox checks it for bulk actions; clicking anywhere else on the
-// row opens it in the detail pane. Group rows have no checkbox.
+// row opens it in the detail pane. Group rows have no checkbox. The checked
+// rows' actions float over the top of the table.
 const ParameterTable = ({
   parameters,
   checked,
@@ -136,6 +138,7 @@ const ParameterTable = ({
           />
         </ConfigProvider>
       )}
+      <SelectionBar checked={checked} />
     </div>
   );
 };

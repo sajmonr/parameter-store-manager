@@ -1,4 +1,3 @@
-/* Fixed heights, so checking rows never moves the table. */
 .header {
   flex: none;
   padding: 0 var(--ant-padding);
