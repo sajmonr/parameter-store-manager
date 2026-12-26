@@ -34,11 +34,7 @@ const renderContent = (
       // only the rows wait.
       return (
         <>
-          <ParameterBreadcrumb
-            count={0}
-            checked={[]}
-            comparison={compared?.comparison}
-          />
+          <ParameterBreadcrumb count={0} comparison={compared?.comparison} />
           {compared ? (
             <CompareGrid {...compared} />
           ) : (
@@ -63,7 +59,6 @@ const renderContent = (
       <>
         <ParameterBreadcrumb
           count={compared.keys.length}
-          checked={[]}
           comparison={compared.comparison}
         />
         <CompareGrid {...compared} />
@@ -75,7 +70,7 @@ const renderContent = (
   if (!visible.length) table = query ? <NoResults /> : <EmptyFolder />;
   return (
     <>
-      <ParameterBreadcrumb count={visible.length} checked={checked} />
+      <ParameterBreadcrumb count={visible.length} />
       {table}
     </>
   );

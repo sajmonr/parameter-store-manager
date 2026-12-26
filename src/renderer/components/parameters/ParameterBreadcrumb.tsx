@@ -13,7 +13,6 @@ import {
   environmentColorOf,
   layoutPattern
 } from '../../utils/structure';
-import SelectionBar from './SelectionBar';
 import ServiceBar from './ServiceBar';
 import styles from './ParameterBreadcrumb.module.css';
 import { OTHER_PATHS_LABEL } from '../../utils/labels';
@@ -107,15 +106,13 @@ const crumbsOf = (location: Location, context: LocationContext): Crumb[] => {
 // The location as a breadcrumb, each item going there, and the row count.
 // A service adds its environment tabs, or the compare filter with
 // `comparison`; Other paths says why names are there.
-// Checked rows add their actions at the end of the first row, which never
-// wraps: the breadcrumb and the hint shrink first. The tabs get a second row.
+// The first row never wraps: the breadcrumb and the hint shrink. The tabs
+// get a second row.
 const ParameterBreadcrumb = ({
   count,
-  checked,
   comparison = null
 }: {
   count: number;
-  checked: string[];
   comparison?: Comparison | null;
 }) => {
   const location = useLocation();
@@ -162,7 +159,6 @@ const ParameterBreadcrumb = ({
               {layoutPattern(context.structure.layout, context.delimiter)}
             </HintText>
           )}
-          <SelectionBar checked={checked} />
         </Flex>
       </Flex>
       <ServiceBar comparison={comparison} />

@@ -103,7 +103,8 @@ export const layoutVariables = {
   '--search-max-width': `${SEARCH_MAX_WIDTH}px`,
   '--pane-width': `${PANE_WIDTH}px`,
   '--settings-nav-width': `${SETTINGS_NAV_WIDTH}px`,
-  '--column-resize-handle-width': `${COLUMN_RESIZE_HANDLE_WIDTH}px`
+  '--column-resize-handle-width': `${COLUMN_RESIZE_HANDLE_WIDTH}px`,
+  '--table-header-height': `${TABLE_HEADER_HEIGHT}px`
 } as CSSProperties;
 
 // The widest the sider can be: what's left of the window after the rail,
