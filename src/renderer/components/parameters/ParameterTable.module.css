@@ -1,4 +1,8 @@
+/* The selection bar is placed against the container, and stacks above the
+   table's fixed cells without rising above anything outside. */
 .container {
+  position: relative;
+  isolation: isolate;
   flex: 1;
   min-height: 0;
   overflow: hidden;

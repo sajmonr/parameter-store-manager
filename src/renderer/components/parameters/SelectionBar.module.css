@@ -1,9 +1,38 @@
+/* Floats on the line between the column headers and the first row, centred
+   on the table, and stays put while the rows scroll under it. antd has no
+   floating toolbar, so it's placed by hand. */
+.float {
+  position: absolute;
+  top: var(--table-header-height);
+  inset-inline-start: 50%;
+  /* Centres it; `transform` is left to the entrance below. */
+  translate: -50% -50%;
+  /* Above the table's fixed cells (see ParameterTable's container). */
+  z-index: 10;
+  /* Fits the narrowest table (MIN_TABLE_WIDTH). */
+  max-width: calc(100% - var(--ant-margin-xs) * 2);
+  animation: drop var(--ant-motion-duration-mid) var(--ant-motion-ease-out);
+}
+
 .bar {
-  flex: none;
-  padding: var(--ant-padding-xxs) var(--ant-padding-xs) var(--ant-padding-xxs)
-    var(--ant-padding-xxs);
+  white-space: nowrap;
+  padding: var(--ant-padding-xxs);
   border: 1px solid var(--ant-color-border-secondary);
-  border-radius: var(--ant-border-radius-lg);
+  /* A pill: as round as the round buttons in it. */
+  border-radius: var(--ant-control-height);
   background: var(--ant-color-bg-elevated);
-  box-shadow: var(--ant-box-shadow-tertiary);
+  box-shadow: var(--ant-box-shadow-secondary);
+}
+
+@keyframes drop {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--ant-margin-xs) * -1));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float {
+    animation: none;
+  }
 }
